@@ -28,7 +28,7 @@ public class DonationFactory {
 
     /** True if the DONATION_TYPE lookup table contains the type. */
     private static boolean isConfiguredType(String key) {
-        for (LookupItem item : DataStore.getInstance().lookups.getAll()) {
+        for (LookupItem item : DataStore.getInstance().lookups().getAll()) {
             if ("DONATION_TYPE".equals(item.getCategory()) && normalize(item.getName()).equals(key)) {
                 return true;
             }

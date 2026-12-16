@@ -1,50 +1,63 @@
 package nonprofit.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import nonprofit.model.*;
+import nonprofit.observer.Observer;
 import nonprofit.observer.Subject;
 import nonprofit.repository.DataStore;
 
-/**
- * Donor and donation operations.
- * Subject in the Observer pattern: observers are told about each new donation.
- */
-public class DonationService extends Subject {
+/* Donor and donation operations; implements Subject for donation receipts. */
+public class DonationService implements Subject {
     private DataStore db = DataStore.getInstance();
+    private final List<Observer> observers = new ArrayList<Observer>();
+
+    @Override
+    public void attach(Observer o) { observers.add(o); }
+
+    @Override
+    public void detach(Observer o) { observers.remove(o); }
+
+    @Override
+    public void notifyObservers(String eventType, Object data) {
+        for (Observer o : observers) {
+            o.update(eventType, data);
+        }
+    }
 
     public Donor addDonor(String name, String email, String phone) {
         return addDonor(name, email, phone, "email");
     }
 
     public Donor addDonor(String name, String email, String phone, String notificationChannel) {
-        return db.donors.add(new Donor(name, email, phone, notificationChannel));
+        return db.donors().add(new Donor(name, email, phone, notificationChannel));
     }
 
-    public List<Donor> getDonors() { return db.donors.getAll(); }
+    public List<Donor> getDonors() { return db.donors().getAll(); }
 
-    public Donor getDonorById(int id) { return db.donors.getById(id); }
+    public Donor getDonorById(int id) { return db.donors().getById(id); }
 
     public boolean updateDonor(int id, String name, String email, String phone) {
-        Donor d = db.donors.getById(id);
+        Donor d = db.donors().getById(id);
         if (d == null) return false;
         if (name != null && !name.isEmpty())  d.setName(name);
         if (email != null && !email.isEmpty()) d.setEmail(email);
         if (phone != null && !phone.isEmpty()) d.setPhone(phone);
-        return db.donors.save(d);
+        return db.donors().save(d);
     }
 
     public boolean updateDonor(int id, String name, String email, String phone, String notificationChannel) {
-        Donor d = db.donors.getById(id);
+        Donor d = db.donors().getById(id);
         if (d == null) return false;
         if (name != null && !name.isEmpty())  d.setName(name);
         if (email != null && !email.isEmpty()) d.setEmail(email);
         if (phone != null && !phone.isEmpty()) d.setPhone(phone);
         if (notificationChannel != null && !notificationChannel.isEmpty()) d.setNotificationChannel(notificationChannel);
-        return db.donors.save(d);
+        return db.donors().save(d);
     }
 
-    public boolean deleteDonor(int id) { return db.donors.remove(id); }
+    public boolean deleteDonor(int id) { return db.donors().remove(id); }
 
     public Donation donate(Donor donor, String type, double amount, String detail) {
         return donate(donor, type, amount, detail, false, false, 0);
@@ -56,7 +69,7 @@ public class DonationService extends Subject {
         if (amount <= 0) {
             throw new IllegalArgumentException("Donation amount must be greater than zero.");
         }
-        Donation d = db.donations.add(DonationFactory.create(type, donor, amount, detail));
+        Donation d = db.donations().add(DonationFactory.create(type, donor, amount, detail));
         if (giftAid || matching || recurringMonths > 1) {
             applyDecorators(d, giftAid, matching, recurringMonths);
         }
@@ -67,17 +80,17 @@ public class DonationService extends Subject {
     /** Donation type names from the DONATION_TYPE lookup table. */
     public List<String> getDonationTypes() {
         List<String> types = new java.util.ArrayList<String>();
-        for (LookupItem item : db.lookups.getAll()) {
+        for (LookupItem item : db.lookups().getAll()) {
             if ("DONATION_TYPE".equals(item.getCategory())) types.add(item.getName());
         }
         return types;
     }
 
-    public List<Donation> getDonations() { return db.donations.getAll(); }
+    public List<Donation> getDonations() { return db.donations().getAll(); }
 
-    public Donation getDonationById(int id) { return db.donations.getById(id); }
+    public Donation getDonationById(int id) { return db.donations().getById(id); }
 
-    public boolean deleteDonation(int id) { return db.donations.remove(id); }
+    public boolean deleteDonation(int id) { return db.donations().remove(id); }
 
     /**
      * Wraps the donation in the selected decorators (Gift Aid +25%, matching x2, recurring
@@ -106,7 +119,7 @@ public class DonationService extends Subject {
         // The stored amount becomes the amount after all add-ons.
         donation.setAmount(info.getAmount());
         donation.setDecoratorDescription(desc.toString());
-        if (!db.donations.save(donation)) {
+        if (!db.donations().save(donation)) {
             throw new IllegalStateException("Could not save the decorated donation.");
         }
 

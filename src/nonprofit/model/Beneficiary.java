@@ -20,5 +20,6 @@ public class Beneficiary extends Entity {
     public void setContact(String contact) { this.contact = contact; }
     public void setNeed(String need)       { this.need = need; }
 
+    @Override
     public String toString() { return "#" + id + " " + name + " needs: " + need; }
 }

@@ -56,8 +56,7 @@ public class NotificationPanelController {
         List<String> log = new ArrayList<String>();
         for (String to : recipients) {
             if (to == null || to.trim().isEmpty()) continue;   // recipient has no contact detail for this channel
-            notifier.notify(to, message);
-            log.add(strategy.format(to, message));
+            log.add(notifier.notify(to, message));
         }
         if (log.isEmpty()) {
             throw new IllegalArgumentException("No recipient with a contact detail for the '" + channel + "' channel.");

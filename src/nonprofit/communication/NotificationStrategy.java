@@ -1,9 +1,6 @@
 package nonprofit.communication;
 
-/** Strategy: one way of delivering a message. */
+/* Strategy: one way of delivering a message, returning the formatted log line. */
 public interface NotificationStrategy {
-    void send(String to, String message);
-
-    /** The message as one line of text; the Notifications tab shows this in its log. */
-    String format(String to, String message);
+    String send(String to, String message);
 }

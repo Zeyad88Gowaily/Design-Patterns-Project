@@ -1,6 +1,6 @@
 package nonprofit.observer;
 
-/** Receives updates from a Subject. */
+/*receives updates from subject*/
 public interface Observer {
     void update(String eventType, Object data);
 }

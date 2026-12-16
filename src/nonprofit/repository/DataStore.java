@@ -2,20 +2,18 @@ package nonprofit.repository;
 
 import nonprofit.model.*;
 
-/** Singleton: the single access point to all repositories. */
+/* Singleton: the single access point to all repositories. */
 public class DataStore {
     private static DataStore instance;
 
-    public final Repository<Donor> donors;
-    public final Repository<Donation> donations;
-    public final Repository<Volunteer> volunteers;
-    public final Repository<Event> events;
-    public final Repository<Beneficiary> beneficiaries;
-
-    public final Repository<LookupItem> lookups;
-
-    public final Repository<Registration> registrations;
-    public final Repository<Ticket> tickets;
+    private final Repository<Donor> donors;
+    private final Repository<Donation> donations;
+    private final Repository<Volunteer> volunteers;
+    private final Repository<Event> events;
+    private final Repository<Beneficiary> beneficiaries;
+    private final Repository<LookupItem> lookups;
+    private final Repository<Registration> registrations;
+    private final Repository<Ticket> tickets;
 
     private DataStore(SupabaseRestClient supabaseClient) {
         donors = new SupabaseRepository<Donor>(supabaseClient, "donors", Donor.class);
@@ -32,7 +30,9 @@ public class DataStore {
         if (supabaseClient == null) {
             throw new IllegalArgumentException("A Supabase client is required.");
         }
-        instance = new DataStore(supabaseClient);
+        if (instance == null) {
+            instance = new DataStore(supabaseClient);
+        }
     }
 
     public static synchronized DataStore getInstance() {
@@ -41,4 +41,13 @@ public class DataStore {
         }
         return instance;
     }
+
+    public Repository<Donor> donors() { return donors; }
+    public Repository<Donation> donations() { return donations; }
+    public Repository<Volunteer> volunteers() { return volunteers; }
+    public Repository<Event> events() { return events; }
+    public Repository<Beneficiary> beneficiaries() { return beneficiaries; }
+    public Repository<LookupItem> lookups() { return lookups; }
+    public Repository<Registration> registrations() { return registrations; }
+    public Repository<Ticket> tickets() { return tickets; }
 }

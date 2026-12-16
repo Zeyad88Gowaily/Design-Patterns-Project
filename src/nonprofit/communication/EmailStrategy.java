@@ -1,12 +1,9 @@
 package nonprofit.communication;
 
 public class EmailStrategy implements NotificationStrategy {
-    public void send(String to, String message) {
-        // Simulated: prints instead of sending.
-        System.out.println(format(to, message));
-    }
-
-    public String format(String to, String message) {
+    @Override
+    public String send(String to, String message) {
+        // Simulated email delivery; real gateway comes in Phase 2
         return "[EMAIL to " + to + "] " + message;
     }
 }

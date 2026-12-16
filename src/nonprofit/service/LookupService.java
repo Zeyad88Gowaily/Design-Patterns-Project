@@ -15,13 +15,13 @@ public class LookupService {
 
     /** Adds an entry to a category. */
     public LookupItem add(String name, String category) {
-        return db.lookups.add(new LookupItem(name, category.toUpperCase()));
+        return db.lookups().add(new LookupItem(name, category.toUpperCase()));
     }
 
     /** Entries of one category. */
     public List<LookupItem> getByCategory(String category) {
         List<LookupItem> result = new ArrayList<LookupItem>();
-        for (LookupItem item : db.lookups.getAll()) {
+        for (LookupItem item : db.lookups().getAll()) {
             if (item.getCategory().equalsIgnoreCase(category)) {
                 result.add(item);
             }
@@ -29,18 +29,18 @@ public class LookupService {
         return result;
     }
 
-    public List<LookupItem> getAll() { return db.lookups.getAll(); }
+    public List<LookupItem> getAll() { return db.lookups().getAll(); }
 
-    public boolean delete(int id) { return db.lookups.remove(id); }
+    public boolean delete(int id) { return db.lookups().remove(id); }
 
-    public LookupItem getById(int id) { return db.lookups.getById(id); }
+    public LookupItem getById(int id) { return db.lookups().getById(id); }
 
     /** Renames an entry. */
     public boolean update(int id, String newName) {
-        LookupItem item = db.lookups.getById(id);
+        LookupItem item = db.lookups().getById(id);
         if (item == null) return false;
         item.setName(newName);
-        return db.lookups.save(item);
+        return db.lookups().save(item);
     }
 
     /** True if the category already has an entry with this name (case-insensitive). */

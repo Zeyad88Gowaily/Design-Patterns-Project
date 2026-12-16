@@ -1,18 +1,8 @@
 package nonprofit.observer;
 
-import java.util.ArrayList;
-import java.util.List;
-
-/** Observer pattern: keeps its observers and notifies them when something changes. */
-public class Subject {
-    private List<Observer> observers = new ArrayList<Observer>();
-
-    public void attach(Observer o) { observers.add(o); }
-    public void detach(Observer o) { observers.remove(o); }
-
-    protected void notifyObservers(String eventType, Object data) {
-        for (Observer o : observers) {
-            o.update(eventType, data);
-        }
-    }
+/* Subject side of the Observer pattern. */
+public interface Subject {
+    void attach(Observer o);
+    void detach(Observer o);
+    void notifyObservers(String eventType, Object data);
 }
