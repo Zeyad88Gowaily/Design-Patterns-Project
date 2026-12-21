@@ -14,6 +14,7 @@ import javax.swing.table.DefaultTableModel;
 import nonprofit.controller.EventPanelController;
 import nonprofit.controller.LookupPanelController;
 import nonprofit.model.Event;
+import nonprofit.model.EventState;
 import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
@@ -40,6 +41,7 @@ class EventsPanel extends TabPanel {
                 button("Suggest Volunteers", this::suggestVolunteers),
                 button("Refresh", this::refresh)));
         buttons.add(buttonRow(
+                button("Status", this::changeStatus),
                 button("Register", this::register),
                 button("Issue Ticket", this::issueTicket),
                 button("Mark Attendance", this::markAttendance),
@@ -87,6 +89,27 @@ class EventsPanel extends TabPanel {
             controller.update(id, name.getText().trim(), date.getText().trim(), location.getText().trim());
             refresh();
         }
+    }
+
+    private void changeStatus() {
+        int id = selectedId(table, "an event");
+        if (id < 0) return;
+        Event event = controller.getById(id);
+        if (event == null) {
+            showError("Event not found.");
+            return;
+        }
+        List<EventState> choices = event.getState().nextStates();
+        if (choices.isEmpty()) {
+            showInfo(event.getStatus() + " is a final status.");
+            return;
+        }
+        EventState next = (EventState) JOptionPane.showInputDialog(this,
+                event.getName() + " is " + event.getStatus() + ". Change to:",
+                "Event Status", JOptionPane.QUESTION_MESSAGE, null, choices.toArray(), choices.get(0));
+        if (next == null) return;
+        if (!controller.changeStatus(id, next)) showError("Could not update the event.");
+        refresh();
     }
 
     private void deleteEvent() {

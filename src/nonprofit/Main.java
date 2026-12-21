@@ -57,7 +57,7 @@ public class Main {
         VolunteerService volunteerService = new VolunteerService();
         EventService eventService = new EventService();
         BeneficiaryService beneficiaryService = new BeneficiaryService();
-        LookupService lookupService = new LookupService();
+        LookupOperations lookupService = new AdminLookupProxy(new LookupService(), session.isAdmin());
         donationService.attach(new DonationReceiptObserver());
         eventService.attach(new EventUpdateObserver());
 

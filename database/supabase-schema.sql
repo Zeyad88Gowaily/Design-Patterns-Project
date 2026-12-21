@@ -69,7 +69,6 @@ declare
         'events',
         'event_volunteers',
         'beneficiaries',
-        'lookups',
         'registrations',
         'tickets'
     ];
@@ -87,6 +86,37 @@ begin
     end loop;
 end
 $$;
+
+-- A stale save from another session must not reverse a lifecycle change.
+create or replace function public.check_event_transition() returns trigger
+language plpgsql as $$
+declare
+    previous text := old.data->>'status';
+    target text := new.data->>'status';
+begin
+    if previous is not distinct from target then return new; end if;
+    if previous in ('COMPLETED', 'CANCELLED')
+       or (previous = 'ONGOING' and target not in ('COMPLETED', 'CANCELLED'))
+       or (previous = 'OPEN' and target not in ('ONGOING', 'CANCELLED'))
+       or (previous = 'PLANNED' and target not in ('OPEN', 'CANCELLED'))
+       or target is null then
+        raise exception 'Invalid event status change. Refresh the event and try again.';
+    end if;
+    return new;
+end
+$$;
+drop trigger if exists check_event_transition on public.events;
+create trigger check_event_transition before update of data on public.events
+    for each row execute function public.check_event_transition();
+
+-- Lookup values are shared. Only admins can change them.
+alter table public.lookups enable row level security;
+drop policy if exists authenticated_full_access on public.lookups;
+drop policy if exists lookup_read on public.lookups;
+drop policy if exists lookup_admin on public.lookups;
+create policy lookup_read on public.lookups for select to authenticated using (true);
+create policy lookup_admin on public.lookups for all to authenticated
+    using ((select auth.jwt()) -> 'app_metadata' ->> 'role' = 'admin');
 
 grant select, insert, update, delete on
     public.donors,

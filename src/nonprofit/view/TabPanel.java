@@ -76,7 +76,7 @@ abstract class TabPanel extends JPanel {
     protected void run(Runnable action) {
         try {
             action.run();
-        } catch (SupabaseException | IllegalArgumentException | IllegalStateException ex) {
+        } catch (SupabaseException | IllegalArgumentException | IllegalStateException | SecurityException ex) {
             showError(ex.getMessage());
         }
     }

@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
 import nonprofit.model.Donation;
 import nonprofit.model.Event;
+import nonprofit.model.EventState;
 import nonprofit.model.InKindDonation;
 
 class EntityJsonCodecTest {
@@ -30,10 +32,24 @@ class EntityJsonCodecTest {
     }
 
     @Test
+    void legacyEventsDefaultToPlanned() {
+        EntityJsonCodec<Event> codec = new EntityJsonCodec<>(Event.class);
+        JsonObject data = new JsonObject();
+        assertEquals("PLANNED", codec.fromJson(data, 1).getStatus());
+        data.add("status", null);
+        assertEquals("PLANNED", codec.fromJson(data, 1).getStatus());
+        data.addProperty("status", "UNKNOWN");
+        Event event = codec.fromJson(data, 1);
+        event.transitionTo(EventState.OPEN);
+        assertEquals("OPEN", event.getStatus());
+    }
+
+    @Test
     void roundTripsEventAttributes() {
         Event event = new Event("Community day", "2026-11-02", "Town hall");
         event.setId(5);
         event.setEventType("Workshop");
+        event.transitionTo(EventState.OPEN);
         event.getRequiredSkills().add("First Aid");
 
         EntityJsonCodec<Event> codec = new EntityJsonCodec<Event>(Event.class);
@@ -43,6 +59,7 @@ class EntityJsonCodecTest {
         assertEquals("Community day", restored.getName());
         assertTrue(restored.getVolunteers().isEmpty());
         assertEquals("Workshop", restored.getEventType());
+        assertEquals("OPEN", restored.getStatus());
         assertEquals("First Aid", restored.getRequiredSkills().get(0));
     }
 }

@@ -3,6 +3,7 @@ package nonprofit.controller;
 import java.util.List;
 
 import nonprofit.model.Event;
+import nonprofit.model.EventState;
 import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
@@ -26,6 +27,10 @@ public class EventPanelController {
 
     public boolean update(int id, String name, String date, String location) {
         return service.update(id, name, date, location);
+    }
+
+    public boolean changeStatus(int id, EventState next) {
+        return service.changeStatus(id, next);
     }
 
     public boolean delete(int id) {

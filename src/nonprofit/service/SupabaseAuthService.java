@@ -1,6 +1,8 @@
 package nonprofit.service;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import nonprofit.repository.SupabaseException;
 import nonprofit.repository.SupabaseRestClient;
@@ -48,16 +50,27 @@ public class SupabaseAuthService {
         String refreshToken = response.has("refresh_token") && !response.get("refresh_token").isJsonNull()
                 ? response.get("refresh_token").getAsString() : null;
         client.setSession(token, refreshToken);
-        return new AuthSession(token, refreshToken);
+        JsonElement user = response.get("user");
+        JsonElement metadata = user != null && user.isJsonObject()
+                ? user.getAsJsonObject().get("app_metadata") : null;
+        boolean admin = metadata != null && metadata.isJsonObject()
+                && new JsonPrimitive("admin").equals(metadata.getAsJsonObject().get("role"));
+        return new AuthSession(token, refreshToken, admin);
     }
 
     public static class AuthSession {
         private final String accessToken;
         private final String refreshToken;
+        private final boolean admin;
 
-        private AuthSession(String accessToken, String refreshToken) {
+        private AuthSession(String accessToken, String refreshToken, boolean admin) {
             this.accessToken = accessToken;
             this.refreshToken = refreshToken;
+            this.admin = admin;
+        }
+
+        public boolean isAdmin() {
+            return admin;
         }
 
         public String getAccessToken() {
