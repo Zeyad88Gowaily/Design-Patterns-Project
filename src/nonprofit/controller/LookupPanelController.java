@@ -3,12 +3,12 @@ package nonprofit.controller;
 import java.util.List;
 
 import nonprofit.model.LookupItem;
-import nonprofit.service.LookupService;
+import nonprofit.service.LookupOperations;
 
 public class LookupPanelController {
-    private final LookupService service;
+    private final LookupOperations service;
 
-    public LookupPanelController(LookupService service) {
+    public LookupPanelController(LookupOperations service) {
         this.service = service;
     }
 

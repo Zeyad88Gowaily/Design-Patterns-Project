@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import nonprofit.model.Donor;
+import nonprofit.model.EventState;
 import nonprofit.repository.DonationRepository;
 import nonprofit.repository.EventRepository;
 import nonprofit.service.EventService;
@@ -110,6 +111,20 @@ class SupabaseIntegrationTest {
         assertEquals("signup-access", session.getAccessToken());
         assertEquals("signup-refresh", session.getRefreshToken());
         assertTrue(client.hasAccessToken());
+    }
+
+    @Test
+    void onlyAppMetadataCanGrantAdminAccess() throws Exception {
+        AtomicReference<String> user = new AtomicReference<>("{\"app_metadata\":{\"role\":\"admin\"}}");
+        startServer(exchange -> respond(exchange, 200,
+                "{\"access_token\":\"test-token\",\"user\":" + user.get() + "}"));
+        SupabaseAuthService auth = new SupabaseAuthService(newClient());
+
+        assertTrue(auth.signIn("admin@example.org", "test").isAdmin());
+        user.set("{\"user_metadata\":{\"role\":\"admin\"}}");
+        assertFalse(auth.signIn("staff@example.org", "test").isAdmin());
+        user.set("{\"app_metadata\":null}");
+        assertFalse(auth.signIn("staff@example.org", "test").isAdmin());
     }
 
     @Test
@@ -213,18 +228,23 @@ class SupabaseIntegrationTest {
     }
 
     @Test
-    void swingEventControllerPersistsTypeAndRequiredSkillsAtCreation() throws Exception {
-        AtomicReference<JsonObject> insertedEvent = new AtomicReference<JsonObject>();
+    void swingEventControllerPersistsDetailsAndEnforcesLifecycle() throws Exception {
+        AtomicReference<JsonObject> storedEvent = new AtomicReference<>();
+        List<String> writes = new ArrayList<>();
         startServer(exchange -> {
-            if ("/rest/v1/events".equals(exchange.getRequestURI().getPath())
-                    && "POST".equals(exchange.getRequestMethod())) {
-                JsonObject request = JsonParser.parseString(readBody(exchange)).getAsJsonObject();
-                insertedEvent.set(request.getAsJsonObject("data"));
+            String method = exchange.getRequestMethod();
+            String path = exchange.getRequestURI().getPath();
+            if (!"GET".equals(method)) writes.add(method + " " + path);
+            if ("/rest/v1/events".equals(path)) {
+                if (!"GET".equals(method)) {
+                    JsonObject request = JsonParser.parseString(readBody(exchange)).getAsJsonObject();
+                    storedEvent.set(request.getAsJsonObject("data"));
+                }
                 JsonObject row = new JsonObject();
                 row.addProperty("id", 31);
-                row.add("data", insertedEvent.get());
-                respond(exchange, 201, "[" + row + "]");
-            } else if ("/rest/v1/event_volunteers".equals(exchange.getRequestURI().getPath())) {
+                row.add("data", storedEvent.get());
+                respond(exchange, 200, "[" + row + "]");
+            } else if ("/rest/v1/event_volunteers".equals(path)) {
                 respond(exchange, 200, "[]");
             } else {
                 respond(exchange, 404, "{}");
@@ -240,9 +260,17 @@ class SupabaseIntegrationTest {
                 "Community center", "Fundraiser", List.of("Driving", "Cooking"));
 
         assertEquals(31, event.getId());
-        assertEquals("Fundraiser", insertedEvent.get().get("eventType").getAsString());
-        assertEquals("Driving", insertedEvent.get().getAsJsonArray("requiredSkills").get(0).getAsString());
-        assertEquals("Cooking", insertedEvent.get().getAsJsonArray("requiredSkills").get(1).getAsString());
+        assertEquals("Fundraiser", storedEvent.get().get("eventType").getAsString());
+        assertEquals("Driving", storedEvent.get().getAsJsonArray("requiredSkills").get(0).getAsString());
+        assertEquals("Cooking", storedEvent.get().getAsJsonArray("requiredSkills").get(1).getAsString());
+
+        writes.clear();
+        assertThrows(IllegalStateException.class, () -> controller.register(31, 1));
+        assertThrows(IllegalStateException.class, () -> controller.issueTicket(31, 1));
+        assertTrue(controller.changeStatus(31, EventState.OPEN));
+        assertEquals("OPEN", controller.getById(31).getStatus());
+        assertThrows(IllegalStateException.class, () -> controller.changeStatus(31, EventState.COMPLETED));
+        assertEquals(List.of("PATCH /rest/v1/events"), writes);
     }
 
     private SupabaseRestClient newClient() {

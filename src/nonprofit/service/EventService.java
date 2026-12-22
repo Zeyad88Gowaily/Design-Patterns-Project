@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import nonprofit.model.Event;
+import nonprofit.model.EventState;
 import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
@@ -58,8 +59,19 @@ public class EventService implements Subject {
         if (name != null && name.length() > 0)     e.setName(name);
         if (date != null && date.length() > 0)     e.setDate(date);
         if (location != null && location.length() > 0) e.setLocation(location);
-        if (!db.events().save(e)) return false;
-        notifyObservers("EVENT_UPDATED", e);
+        return saveDetails(e);
+    }
+
+    public boolean changeStatus(int id, EventState next) {
+        Event event = getById(id);
+        if (event == null) return false;
+        event.transitionTo(next);
+        return saveDetails(event);
+    }
+
+    private boolean saveDetails(Event event) {
+        if (!db.events().saveDetails(event)) return false;
+        notifyObservers("EVENT_UPDATED", event);
         return true;
     }
 
@@ -96,9 +108,17 @@ public class EventService implements Subject {
         return suggestions;
     }
 
+    private Event openEvent(int id) {
+        Event event = getById(id);
+        if (event != null && !event.getState().allowsRegistration()) {
+            throw new IllegalStateException("Registration and ticketing require an OPEN event.");
+        }
+        return event;
+    }
+
     /** Returns null if the event or volunteer is missing, or the volunteer is already registered. */
     public Registration register(int eventId, int volunteerId) {
-        Event e = db.events().getById(eventId);
+        Event e = openEvent(eventId);
         Volunteer v = db.volunteers().getById(volunteerId);
         if (e == null || v == null) return null;
 
@@ -123,6 +143,7 @@ public class EventService implements Subject {
 
     /** Returns null if the volunteer is not registered or already has a ticket. */
     public Ticket issueTicket(int eventId, int volunteerId) {
+        if (openEvent(eventId) == null) return null;
         boolean registered = false;
         for (Registration r : db.registrations().getAll()) {
             if (r.getEventId() == eventId && r.getVolunteerId() == volunteerId) {
@@ -167,6 +188,11 @@ public class EventService implements Subject {
     public boolean markAttendance(int ticketId) {
         Ticket t = db.tickets().getById(ticketId);
         if (t == null || t.isCheckedIn()) return false;
+        Event event = getById(t.getEventId());
+        if (event == null) return false;
+        if (!event.getState().allowsCheckIn()) {
+            throw new IllegalStateException("Check-in requires an ONGOING event.");
+        }
         t.checkIn();
         return db.tickets().save(t);
     }

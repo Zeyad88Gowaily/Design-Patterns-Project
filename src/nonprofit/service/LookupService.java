@@ -10,7 +10,7 @@ import nonprofit.repository.DataStore;
  * Lookup tables: skills, event types, donation types and need types.
  * All categories share one repository and are told apart by their category.
  */
-public class LookupService {
+public class LookupService implements LookupOperations {
     private DataStore db = DataStore.getInstance();
 
     /** Adds an entry to a category. */

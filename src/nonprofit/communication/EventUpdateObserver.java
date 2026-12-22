@@ -24,14 +24,14 @@ public class EventUpdateObserver implements Observer {
                 sent.add(notifier.notify(v.getEmail(),
                         "New event created: \"" + event.getName()
                                 + "\" on " + event.getDate()
-                                + " at " + event.getLocation() + ". Sign up now!"));
+                                + " at " + event.getLocation() + ". Registration opens when the event is OPEN."));
             }
         } else if ("EVENT_UPDATED".equals(eventType)) {
             for (Volunteer v : event.getVolunteers()) {
                 sent.add(notifier.notify(v.getEmail(),
                         "Event update: \"" + event.getName()
                                 + "\" (" + event.getDate() + ", " + event.getLocation()
-                                + ") has been updated. Please check the latest details."));
+                                + "). Status: " + event.getStatus() + "."));
             }
         }
     }

@@ -9,7 +9,7 @@ public class DataStore {
     private final Repository<Donor> donors;
     private final Repository<Donation> donations;
     private final Repository<Volunteer> volunteers;
-    private final Repository<Event> events;
+    private final EventRepository events;
     private final Repository<Beneficiary> beneficiaries;
     private final Repository<LookupItem> lookups;
     private final Repository<Registration> registrations;
@@ -45,7 +45,7 @@ public class DataStore {
     public Repository<Donor> donors() { return donors; }
     public Repository<Donation> donations() { return donations; }
     public Repository<Volunteer> volunteers() { return volunteers; }
-    public Repository<Event> events() { return events; }
+    public EventRepository events() { return events; }
     public Repository<Beneficiary> beneficiaries() { return beneficiaries; }
     public Repository<LookupItem> lookups() { return lookups; }
     public Repository<Registration> registrations() { return registrations; }

@@ -15,6 +15,21 @@ Non-profit management system (CSE336 Major Assessment Task). Java 11 Swing appli
    `.env` is git-ignored. System environment variables override it.
 3. Launch the app and create an account from the login dialog.
 
+## Events and admin access
+
+- **State** — Select an event and click **Status** to move from `PLANNED` to `OPEN`, `ONGOING`, then `COMPLETED`. Register volunteers and issue tickets while open. Check them in while ongoing. You can cancel at any stage before completion. Both completed and cancelled events have a final status.
+- **Proxy** — All signed-in users can read lookup tables. Only admins can add, rename or delete entries.
+
+For existing projects, apply the event trigger and lookup policies in [the schema](database/supabase-schema.sql) to prevent stale status changes and replace the old full-access policy.
+
+To grant admin access, replace the placeholder with the account's UUID in the Supabase SQL editor, run the following, then sign in again.
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where id = '<user-uuid>';
+```
+
 ## Run & Test
 
 ```powershell
