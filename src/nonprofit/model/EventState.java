@@ -2,7 +2,6 @@ package nonprofit.model;
 
 import java.util.List;
 
-/** Each state decides which transitions and activities are allowed. */
 public enum EventState {
     PLANNED {
         @Override public List<EventState> nextStates() { return List.of(OPEN, CANCELLED); }

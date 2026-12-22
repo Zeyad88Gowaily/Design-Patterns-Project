@@ -6,6 +6,11 @@ import javax.swing.SwingUtilities;
 import nonprofit.communication.DonationReceiptObserver;
 import nonprofit.communication.EventUpdateObserver;
 import nonprofit.controller.*;
+import nonprofit.facade.DashboardFacade;
+import nonprofit.facade.NotificationFacade;
+import nonprofit.payment.PayPalPaymentAdapter;
+import nonprofit.payment.PaymentProcessor;
+import nonprofit.payment.StripePaymentAdapter;
 import nonprofit.repository.DataStore;
 import nonprofit.repository.SupabaseConfig;
 import nonprofit.repository.SupabaseException;
@@ -38,6 +43,14 @@ public class Main {
         startAuthenticatedSession(authService, client);
     }
 
+    private static PaymentProcessor choosePaymentProcessor() {
+        String provider = System.getenv("PAYMENT_PROVIDER");
+        if ("paypal".equalsIgnoreCase(provider)) {
+            return new PayPalPaymentAdapter();
+        }
+        return new StripePaymentAdapter();
+    }
+
     private static void startAuthenticatedSession(SupabaseAuthService authService,
                                                   SupabaseRestClient client) {
         SupabaseAuthService.AuthSession session = AuthenticationDialog.show(authService);
@@ -53,7 +66,7 @@ public class Main {
         client.setSession(session.getAccessToken(), session.getRefreshToken());
         DataStore.configure(client);
 
-        DonationService donationService = new DonationService();
+        DonationService donationService = new DonationService(choosePaymentProcessor());
         VolunteerService volunteerService = new VolunteerService();
         EventService eventService = new EventService();
         BeneficiaryService beneficiaryService = new BeneficiaryService();
@@ -61,17 +74,20 @@ public class Main {
         donationService.attach(new DonationReceiptObserver());
         eventService.attach(new EventUpdateObserver());
 
+        DashboardFacade dashboardFacade = new DashboardFacade(donationService, volunteerService,
+                eventService, beneficiaryService);
+        NotificationFacade notificationFacade = new NotificationFacade(donationService, volunteerService,
+                beneficiaryService);
+
         try {
             ControlPanelView gui = new ControlPanelView(
-                    new DashboardPanelController(donationService, volunteerService, eventService,
-                            beneficiaryService),
+                    new DashboardPanelController(dashboardFacade),
                     new DonationPanelController(donationService),
                     new VolunteerPanelController(volunteerService),
                     new EventPanelController(eventService),
                     new BeneficiaryPanelController(beneficiaryService),
                     new LookupPanelController(lookupService),
-                    new NotificationPanelController(donationService, volunteerService,
-                            beneficiaryService), () -> {
+                    new NotificationPanelController(notificationFacade), () -> {
                         try {
                             authService.signOut();
                         } catch (SupabaseException ex) {
@@ -83,7 +99,12 @@ public class Main {
                     });
             gui.setVisible(true);
         } catch (RuntimeException ex) {
-            String message = ex instanceof SupabaseException ? ex.getMessage() : ex.toString();
+            String message;
+            if (ex instanceof SupabaseException) {
+                message = ex.getMessage();
+            } else {
+                message = ex.toString();
+            }
             JOptionPane.showMessageDialog(null, message, "Could not open the application",
                     JOptionPane.ERROR_MESSAGE);
             startAuthenticatedSession(authService, client);

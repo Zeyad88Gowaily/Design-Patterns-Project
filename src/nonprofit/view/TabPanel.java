@@ -16,7 +16,6 @@ import nonprofit.controller.LookupPanelController;
 import nonprofit.model.LookupItem;
 import nonprofit.repository.SupabaseException;
 
-/** Base class for the tabs of the control panel. Holds the helpers every tab uses. */
 abstract class TabPanel extends JPanel {
 
     protected TabPanel() {
@@ -24,7 +23,6 @@ abstract class TabPanel extends JPanel {
         setBorder(Ui.padding());
     }
 
-    /** Reloads the data shown by this tab. Called when the tab is opened. */
     protected void refresh() {
     }
 
@@ -36,7 +34,6 @@ abstract class TabPanel extends JPanel {
         return Ui.form(parts);
     }
 
-    /** A table model whose cells cannot be edited. */
     protected static DefaultTableModel newModel(String... columns) {
         return new DefaultTableModel(columns, 0) {
             @Override
@@ -44,23 +41,26 @@ abstract class TabPanel extends JPanel {
                 return false;
             }
 
-            /** Lets numbers sort as numbers instead of text. */
             @Override
             public Class<?> getColumnClass(int column) {
-                Object value = getRowCount() > 0 ? getValueAt(0, column) : null;
-                return value == null ? Object.class : value.getClass();
+                Object value = null;
+                if (getRowCount() > 0) {
+                    value = getValueAt(0, column);
+                }
+                if (value == null) {
+                    return Object.class;
+                }
+                return value.getClass();
             }
         };
     }
 
-    /** A button that runs the action and shows any error in a dialog. */
     protected JButton button(String text, Runnable action) {
         JButton button = new JButton(text);
         button.addActionListener(e -> run(action));
         return button;
     }
 
-    /** A button for the main action of a screen, filled with the accent colour. */
     protected JButton primaryButton(String text, Runnable action) {
         return Ui.primary(button(text, action));
     }
@@ -81,7 +81,6 @@ abstract class TabPanel extends JPanel {
         }
     }
 
-    /** The id (first column) of the selected row, or -1 after telling the user to select one. */
     protected int selectedId(JTable table, String what) {
         int row = table.getSelectedRow();
         if (row < 0) {
@@ -104,7 +103,6 @@ abstract class TabPanel extends JPanel {
         JOptionPane.showMessageDialog(this, message, "Info", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /** Editable combo box filled from a lookup category. */
     protected static JComboBox<String> lookupCombo(LookupPanelController lookups, String category,
                                                    String current) {
         JComboBox<String> combo = new JComboBox<>();
@@ -113,16 +111,22 @@ abstract class TabPanel extends JPanel {
         for (LookupItem item : lookups.getByCategory(category)) {
             combo.addItem(item.getName());
         }
-        combo.setSelectedItem(current == null ? "" : current);
+        if (current == null) {
+            combo.setSelectedItem("");
+        } else {
+            combo.setSelectedItem(current);
+        }
         return combo;
     }
 
     protected static String comboText(JComboBox<String> combo) {
         Object selected = combo.getEditor().getItem();
-        return selected == null ? "" : selected.toString().trim();
+        if (selected == null) {
+            return "";
+        }
+        return selected.toString().trim();
     }
 
-    /** Splits "a, b, c" into a list, dropping blank entries. */
     protected static List<String> splitList(String text) {
         List<String> items = new ArrayList<String>();
         for (String part : text.split(",")) {

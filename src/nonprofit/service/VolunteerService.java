@@ -6,55 +6,53 @@ import java.util.List;
 import nonprofit.model.Volunteer;
 import nonprofit.repository.DataStore;
 
-/** Volunteer operations: skills, availability and matching. */
 public class VolunteerService {
     private DataStore db = DataStore.getInstance();
 
     public Volunteer add(String name, String email, String skill) {
-        Volunteer v = new Volunteer(name, email);
+        Volunteer volunteer = new Volunteer(name, email);
         if (skill != null && skill.length() > 0) {
-            v.getSkills().add(skill);
+            volunteer.getSkills().add(skill);
         }
-        return db.volunteers().add(v);
+        return db.volunteers().add(volunteer);
     }
 
     public List<Volunteer> getAll()       { return db.volunteers().getAll(); }
     public Volunteer getById(int id)      { return db.volunteers().getById(id); }
 
     public boolean update(int id, String name, String email) {
-        Volunteer v = db.volunteers().getById(id);
-        if (v == null) return false;
-        if (name != null && name.length() > 0) v.setName(name);
-        if (email != null && email.length() > 0) v.setEmail(email);
-        return db.volunteers().save(v);
+        Volunteer volunteer = db.volunteers().getById(id);
+        if (volunteer == null) return false;
+        if (name != null && name.length() > 0) volunteer.setName(name);
+        if (email != null && email.length() > 0) volunteer.setEmail(email);
+        return db.volunteers().save(volunteer);
     }
 
     public boolean delete(int id) { return db.volunteers().remove(id); }
 
     public boolean addSkill(int volunteerId, String skill) {
-        Volunteer v = db.volunteers().getById(volunteerId);
-        if (v == null || skill == null || skill.isEmpty()) return false;
-        if (!v.getSkills().contains(skill)) {
-            v.getSkills().add(skill);
+        Volunteer volunteer = db.volunteers().getById(volunteerId);
+        if (volunteer == null || skill == null || skill.isEmpty()) return false;
+        if (!volunteer.getSkills().contains(skill)) {
+            volunteer.getSkills().add(skill);
         }
-        return db.volunteers().save(v);
+        return db.volunteers().save(volunteer);
     }
 
     public boolean setAvailability(int volunteerId, List<String> days) {
-        Volunteer v = db.volunteers().getById(volunteerId);
-        if (v == null) return false;
-        v.getAvailability().clear();
-        v.getAvailability().addAll(days);
-        return db.volunteers().save(v);
+        Volunteer volunteer = db.volunteers().getById(volunteerId);
+        if (volunteer == null) return false;
+        volunteer.getAvailability().clear();
+        volunteer.getAvailability().addAll(days);
+        return db.volunteers().save(volunteer);
     }
 
-    /** Volunteers who have the skill. */
     public List<Volunteer> matchBySkill(String requiredSkill) {
         List<Volunteer> matched = new ArrayList<Volunteer>();
-        for (Volunteer v : db.volunteers().getAll()) {
-            for (String s : v.getSkills()) {
-                if (s.equalsIgnoreCase(requiredSkill)) {
-                    matched.add(v);
+        for (Volunteer volunteer : db.volunteers().getAll()) {
+            for (String skill : volunteer.getSkills()) {
+                if (skill.equalsIgnoreCase(requiredSkill)) {
+                    matched.add(volunteer);
                     break;
                 }
             }
@@ -62,13 +60,12 @@ public class VolunteerService {
         return matched;
     }
 
-    /** Volunteers available on the day. */
     public List<Volunteer> matchByAvailability(String day) {
         List<Volunteer> matched = new ArrayList<Volunteer>();
-        for (Volunteer v : db.volunteers().getAll()) {
-            for (String d : v.getAvailability()) {
-                if (d.equalsIgnoreCase(day)) {
-                    matched.add(v);
+        for (Volunteer volunteer : db.volunteers().getAll()) {
+            for (String availableDay : volunteer.getAvailability()) {
+                if (availableDay.equalsIgnoreCase(day)) {
+                    matched.add(volunteer);
                     break;
                 }
             }

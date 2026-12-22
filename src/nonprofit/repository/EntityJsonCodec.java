@@ -45,7 +45,10 @@ public class EntityJsonCodec<T extends Entity> {
         JsonObject data = json.deepCopy();
         Class<?> actualType = entityType;
         if (Donation.class.equals(entityType)) {
-            String kind = data.has("entityKind") ? data.get("entityKind").getAsString() : "";
+            String kind = "";
+            if (data.has("entityKind")) {
+                kind = data.get("entityKind").getAsString();
+            }
             data.remove("entityKind");
             if ("check".equals(kind)) {
                 actualType = CheckDonation.class;

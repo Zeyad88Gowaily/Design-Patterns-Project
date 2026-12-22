@@ -1,6 +1,7 @@
 package nonprofit.view;
 
 import java.awt.BorderLayout;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -16,15 +17,17 @@ import javax.swing.table.DefaultTableModel;
 import nonprofit.controller.DonationPanelController;
 import nonprofit.model.Donation;
 import nonprofit.model.Donor;
+import nonprofit.template.DonationReceiptDocument;
+import nonprofit.template.TaxDocument;
 
-/** Donations tab: donors on top, donations below. */
 class DonationsPanel extends TabPanel {
-    /** Receipt channels a donor can choose (see NotificationFactory). */
+
     private static final String[] RECEIPT_CHANNELS = {"email", "sms", "social"};
+    private static final String[] PAYMENT_PROVIDERS = {"Stripe", "PayPal"};
 
     private final DonationPanelController controller;
     private final DefaultTableModel donorModel = newModel("ID", "Name", "Email", "Phone", "Notification");
-    private final DefaultTableModel donationModel = newModel("ID", "Type", "Amount", "Donor", "Date");
+    private final DefaultTableModel donationModel = newModel("ID", "Type", "Amount", "Donor", "Date", "Payment Ref");
     private final JTable donorTable = Ui.table(donorModel);
     private final JTable donationTable = Ui.table(donationModel);
 
@@ -36,9 +39,11 @@ class DonationsPanel extends TabPanel {
                         primaryButton("Add Donor", this::addDonor),
                         button("Edit Donor", this::editDonor),
                         button("Delete Donor", this::deleteDonor),
+                        button("Tax Doc", this::showTaxDocument),
                         button("Refresh", this::refreshDonors))),
                 section("Donations", donationTable, buttonRow(
                         primaryButton("Make Donation", this::makeDonation),
+                        button("Receipt", this::showReceipt),
                         button("Delete Donation", this::deleteDonation),
                         button("Refresh", this::refreshDonations))));
         split.setResizeWeight(0.4);
@@ -125,12 +130,14 @@ class DonationsPanel extends TabPanel {
         }
         JComboBox<String> donorCombo = new JComboBox<>(donorNames);
         JComboBox<String> typeCombo = new JComboBox<>(types.toArray(new String[0]));
+        JComboBox<String> providerCombo = new JComboBox<>(PAYMENT_PROVIDERS);
         JTextField amount = new JTextField();
         JTextField detail = new JTextField();
         JCheckBox giftAid = new JCheckBox("Gift Aid (+25%)");
         JCheckBox matching = new JCheckBox("Corporate matching fund (x2)");
         JTextField months = new JTextField("0");
-        JPanel fields = form("Donor:", donorCombo, "Type:", typeCombo, "Amount:", amount,
+        JPanel fields = form("Donor:", donorCombo, "Type:", typeCombo,
+                "Payment Provider (online only):", providerCombo, "Amount:", amount,
                 "Item description (in-kind only):", detail,
                 "Add-ons:", giftAid, matching, "Recurring months (0 = one-off):", months);
         if (JOptionPane.showConfirmDialog(this, fields, "Make Donation", JOptionPane.OK_CANCEL_OPTION)
@@ -138,6 +145,7 @@ class DonationsPanel extends TabPanel {
             return;
         }
         try {
+            controller.setPaymentProvider((String) providerCombo.getSelectedItem());
             Donation saved = controller.donate(donors.get(donorCombo.getSelectedIndex()),
                     (String) typeCombo.getSelectedItem(), Double.parseDouble(amount.getText().trim()),
                     detail.getText().trim(), giftAid.isSelected(), matching.isSelected(),
@@ -147,6 +155,35 @@ class DonationsPanel extends TabPanel {
         } catch (NumberFormatException ex) {
             showError("Amount must be a number and months a whole number.");
         }
+    }
+
+    private void showReceipt() {
+        int id = selectedId(donationTable, "a donation");
+        if (id < 0) return;
+        for (Donation donation : controller.getDonations()) {
+            if (donation.getId() == id) {
+                showInfo(new DonationReceiptDocument(donation).generate());
+                return;
+            }
+        }
+        showError("Donation not found.");
+    }
+
+    private void showTaxDocument() {
+        int id = selectedId(donorTable, "a donor");
+        if (id < 0) return;
+        Donor donor = controller.getDonorById(id);
+        if (donor == null) {
+            showError("Donor not found.");
+            return;
+        }
+        List<Donation> donorDonations = new ArrayList<Donation>();
+        for (Donation donation : controller.getDonations()) {
+            if (donation.getDonor() != null && donation.getDonor().getId() == id) {
+                donorDonations.add(donation);
+            }
+        }
+        showInfo(new TaxDocument(donor, donorDonations).generate());
     }
 
     private void deleteDonation() {
@@ -165,17 +202,23 @@ class DonationsPanel extends TabPanel {
 
     private void refreshDonors() {
         donorModel.setRowCount(0);
-        for (Donor d : controller.getDonors()) {
-            donorModel.addRow(new Object[]{d.getId(), d.getName(), d.getEmail(), d.getPhone(),
-                    d.getNotificationChannel()});
+        for (Donor donor : controller.getDonors()) {
+            donorModel.addRow(new Object[]{donor.getId(), donor.getName(), donor.getEmail(), donor.getPhone(),
+                    donor.getNotificationChannel()});
         }
     }
 
     private void refreshDonations() {
         donationModel.setRowCount(0);
-        for (Donation d : controller.getDonations()) {
-            donationModel.addRow(new Object[]{d.getId(), d.getType(), d.getAmount(),
-                    d.getDonor().getName(), d.getDate()});
+        for (Donation donation : controller.getDonations()) {
+            String paymentRef;
+            if (donation.getPaymentReference() == null) {
+                paymentRef = "";
+            } else {
+                paymentRef = donation.getPaymentReference();
+            }
+            donationModel.addRow(new Object[]{donation.getId(), donation.getType(), donation.getAmount(),
+                    donation.getDonor().getName(), donation.getDate(), paymentRef});
         }
     }
 }

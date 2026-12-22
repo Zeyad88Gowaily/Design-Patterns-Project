@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** Multiplies the amount by the number of monthly payments. */
 public class RecurringDecorator extends DonationDecorator {
     private int months;
 

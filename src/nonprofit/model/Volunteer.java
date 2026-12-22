@@ -3,12 +3,11 @@ package nonprofit.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A volunteer with skills, availability and hours. */
 public class Volunteer extends Entity {
     private String name;
     private String email;
     private List<String> skills = new ArrayList<String>();
-    private List<String> availability = new ArrayList<String>(); // e.g. "Monday", "Weekend"
+    private List<String> availability = new ArrayList<String>();
     private double hours;
 
     public Volunteer(String name, String email) {
@@ -25,7 +24,7 @@ public class Volunteer extends Entity {
     public void setName(String name)    { this.name = name; }
     public void setEmail(String email)  { this.email = email; }
 
-    public void addHours(double h) { hours += h; }
+    public void addHours(double addedHours) { hours += addedHours; }
 
     @Override
     public String toString() {

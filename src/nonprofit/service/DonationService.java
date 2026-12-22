@@ -6,23 +6,43 @@ import java.util.List;
 import nonprofit.model.*;
 import nonprofit.observer.Observer;
 import nonprofit.observer.Subject;
+import nonprofit.payment.PaymentProcessor;
+import nonprofit.payment.StripePaymentAdapter;
 import nonprofit.repository.DataStore;
 
-/* Donor and donation operations; implements Subject for donation receipts. */
 public class DonationService implements Subject {
     private DataStore db = DataStore.getInstance();
     private final List<Observer> observers = new ArrayList<Observer>();
+    private PaymentProcessor processor;
+
+    public DonationService() {
+        this(new StripePaymentAdapter());
+    }
+
+    public DonationService(PaymentProcessor processor) {
+        if (processor == null) {
+            throw new IllegalArgumentException("A payment processor is required.");
+        }
+        this.processor = processor;
+    }
+
+    public void setPaymentProcessor(PaymentProcessor processor) {
+        if (processor == null) {
+            throw new IllegalArgumentException("A payment processor is required.");
+        }
+        this.processor = processor;
+    }
 
     @Override
-    public void attach(Observer o) { observers.add(o); }
+    public void attach(Observer observer) { observers.add(observer); }
 
     @Override
-    public void detach(Observer o) { observers.remove(o); }
+    public void detach(Observer observer) { observers.remove(observer); }
 
     @Override
     public void notifyObservers(String eventType, Object data) {
-        for (Observer o : observers) {
-            o.update(eventType, data);
+        for (Observer observer : observers) {
+            observer.update(eventType, data);
         }
     }
 
@@ -39,22 +59,22 @@ public class DonationService implements Subject {
     public Donor getDonorById(int id) { return db.donors().getById(id); }
 
     public boolean updateDonor(int id, String name, String email, String phone) {
-        Donor d = db.donors().getById(id);
-        if (d == null) return false;
-        if (name != null && !name.isEmpty())  d.setName(name);
-        if (email != null && !email.isEmpty()) d.setEmail(email);
-        if (phone != null && !phone.isEmpty()) d.setPhone(phone);
-        return db.donors().save(d);
+        Donor donor = db.donors().getById(id);
+        if (donor == null) return false;
+        if (name != null && !name.isEmpty())   donor.setName(name);
+        if (email != null && !email.isEmpty()) donor.setEmail(email);
+        if (phone != null && !phone.isEmpty()) donor.setPhone(phone);
+        return db.donors().save(donor);
     }
 
     public boolean updateDonor(int id, String name, String email, String phone, String notificationChannel) {
-        Donor d = db.donors().getById(id);
-        if (d == null) return false;
-        if (name != null && !name.isEmpty())  d.setName(name);
-        if (email != null && !email.isEmpty()) d.setEmail(email);
-        if (phone != null && !phone.isEmpty()) d.setPhone(phone);
-        if (notificationChannel != null && !notificationChannel.isEmpty()) d.setNotificationChannel(notificationChannel);
-        return db.donors().save(d);
+        Donor donor = db.donors().getById(id);
+        if (donor == null) return false;
+        if (name != null && !name.isEmpty())   donor.setName(name);
+        if (email != null && !email.isEmpty()) donor.setEmail(email);
+        if (phone != null && !phone.isEmpty()) donor.setPhone(phone);
+        if (notificationChannel != null && !notificationChannel.isEmpty()) donor.setNotificationChannel(notificationChannel);
+        return db.donors().save(donor);
     }
 
     public boolean deleteDonor(int id) { return db.donors().remove(id); }
@@ -63,21 +83,41 @@ public class DonationService implements Subject {
         return donate(donor, type, amount, detail, false, false, 0);
     }
 
-    /** Saves the donation and applies the add-ons before notifying, so the receipt shows the final amount. */
     public Donation donate(Donor donor, String type, double amount, String detail,
                            boolean giftAid, boolean matching, int recurringMonths) {
-        if (amount <= 0) {
+        if (amount <= 0 || !Double.isFinite(amount)) {
             throw new IllegalArgumentException("Donation amount must be greater than zero.");
         }
-        Donation d = db.donations().add(DonationFactory.create(type, donor, amount, detail));
-        if (giftAid || matching || recurringMonths > 1) {
-            applyDecorators(d, giftAid, matching, recurringMonths);
+        Donation created = DonationFactory.create(type, donor, amount, detail);
+        String transactionId;
+        if (created instanceof OnlineDonation) {
+            transactionId = processor.charge(donor, amount);
+        } else {
+            transactionId = null;
         }
-        notifyObservers("DONATION_RECEIVED", d);
-        return d;
+        created.setPaymentReference(transactionId);
+
+        Donation donation;
+        try {
+            donation = db.donations().add(created);
+        } catch (RuntimeException ex) {
+            if (transactionId != null) {
+                try {
+                    processor.refund(transactionId);
+                } catch (RuntimeException refundEx) {
+                    ex.addSuppressed(refundEx);
+                }
+            }
+            throw ex;
+        }
+
+        if (giftAid || matching || recurringMonths > 1) {
+            applyDecorators(donation, giftAid, matching, recurringMonths);
+        }
+        notifyObservers("DONATION_RECEIVED", donation);
+        return donation;
     }
 
-    /** Donation type names from the DONATION_TYPE lookup table. */
     public List<String> getDonationTypes() {
         List<String> types = new java.util.ArrayList<String>();
         for (LookupItem item : db.lookups().getAll()) {
@@ -92,10 +132,6 @@ public class DonationService implements Subject {
 
     public boolean deleteDonation(int id) { return db.donations().remove(id); }
 
-    /**
-     * Wraps the donation in the selected decorators (Gift Aid +25%, matching x2, recurring
-     * over the given months) and stores the resulting amount. Months of 0 or 1 mean one-off.
-     */
     public DonationInfo applyDecorators(Donation donation, boolean giftAid,
                                         boolean matching, int recurringMonths) {
         DonationInfo info = donation;
@@ -116,7 +152,6 @@ public class DonationService implements Subject {
             desc.append("Recurring " + recurringMonths + " months");
         }
 
-        // The stored amount becomes the amount after all add-ons.
         donation.setAmount(info.getAmount());
         donation.setDecoratorDescription(desc.toString());
         if (!db.donations().save(donation)) {

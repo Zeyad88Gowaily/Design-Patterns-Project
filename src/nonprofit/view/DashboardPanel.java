@@ -16,7 +16,6 @@ import nonprofit.controller.DashboardPanelController;
 import nonprofit.model.Donation;
 import nonprofit.model.Event;
 
-/** Dashboard tab: summary cards, latest donations and events. */
 class DashboardPanel extends TabPanel {
     private final DashboardPanelController controller;
     private final JPanel cards = new JPanel(new GridLayout(1, 0, 12, 0));
@@ -44,7 +43,10 @@ class DashboardPanel extends TabPanel {
 
     private static java.awt.Color borderColor() {
         java.awt.Color color = javax.swing.UIManager.getColor("Component.borderColor");
-        return color != null ? color : java.awt.Color.GRAY;
+        if (color != null) {
+            return color;
+        }
+        return java.awt.Color.GRAY;
     }
 
     private static JPanel card(String label, String value) {
@@ -71,12 +73,14 @@ class DashboardPanel extends TabPanel {
         cards.repaint();
 
         donationModel.setRowCount(0);
-        for (Donation d : controller.getRecentDonations(8)) {
-            donationModel.addRow(new Object[]{d.getType(), d.getAmount(), d.getDonor().getName(), d.getDate()});
+        for (Donation donation : controller.getRecentDonations(8)) {
+            donationModel.addRow(new Object[]{donation.getType(), donation.getAmount(),
+                    donation.getDonor().getName(), donation.getDate()});
         }
         eventModel.setRowCount(0);
-        for (Event e : controller.getEvents()) {
-            eventModel.addRow(new Object[]{e.getName(), e.getDate(), e.getLocation(), e.getStatus()});
+        for (Event event : controller.getEvents()) {
+            eventModel.addRow(new Object[]{event.getName(), event.getDate(),
+                    event.getLocation(), event.getStatus()});
         }
     }
 }

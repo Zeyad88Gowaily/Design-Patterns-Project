@@ -1,9 +1,5 @@
 package nonprofit.model;
 
-/**
- * One lookup table entry. The category says which table it belongs to
- * (SKILL, EVENT_TYPE, DONATION_TYPE or NEED_TYPE).
- */
 public class LookupItem extends Entity {
     private String name;
     private String category;

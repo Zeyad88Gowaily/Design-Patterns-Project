@@ -36,7 +36,10 @@ public class SupabaseRepository<T extends Entity> implements Repository<T> {
     @Override
     public T getById(int id) {
         JsonArray result = client.selectById(table, id);
-        return result.size() == 0 ? null : decode(result.get(0));
+        if (result.size() == 0) {
+            return null;
+        }
+        return decode(result.get(0));
     }
 
     @Override

@@ -25,7 +25,6 @@ public class EventRepository extends SupabaseRepository<Event> {
         return saved;
     }
 
-    /** Changing event details must leave the volunteer links alone. */
     public boolean saveDetails(Event event) {
         return super.save(event);
     }

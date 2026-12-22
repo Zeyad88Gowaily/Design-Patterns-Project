@@ -2,7 +2,6 @@ package nonprofit.repository;
 
 import nonprofit.model.*;
 
-/* Singleton: the single access point to all repositories. */
 public class DataStore {
     private static DataStore instance;
 

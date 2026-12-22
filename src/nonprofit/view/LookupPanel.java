@@ -13,7 +13,6 @@ import javax.swing.table.DefaultTableModel;
 import nonprofit.controller.LookupPanelController;
 import nonprofit.model.LookupItem;
 
-/** Lookup tables tab: add, rename and delete entries of any category. */
 class LookupPanel extends TabPanel {
     private final LookupPanelController controller;
     private final JComboBox<String> category =

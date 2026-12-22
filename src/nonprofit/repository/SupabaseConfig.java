@@ -9,10 +9,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Connection settings for Supabase. Values come from a {@code .env} file in the working
- * directory (KEY=value lines); real environment variables take precedence over the file.
- */
 public class SupabaseConfig {
     private final String url;
     private final String apiKey;
@@ -40,7 +36,6 @@ public class SupabaseConfig {
         return new SupabaseConfig(url, key);
     }
 
-    /** First non-empty value among the names; environment variables win over the file. */
     private static String pick(Map<String, String> environment, Map<String, String> file, String... names) {
         for (Map<String, String> source : java.util.Arrays.asList(environment, file)) {
             for (String name : names) {

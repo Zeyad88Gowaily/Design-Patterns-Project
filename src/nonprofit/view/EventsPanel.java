@@ -19,7 +19,6 @@ import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
 
-/** Events tab: events, volunteer assignment, registration, tickets and attendance. */
 class EventsPanel extends TabPanel {
     private final EventPanelController controller;
     private final LookupPanelController lookups;
@@ -46,7 +45,8 @@ class EventsPanel extends TabPanel {
                 button("Issue Ticket", this::issueTicket),
                 button("Mark Attendance", this::markAttendance),
                 button("List Registrations", this::listRegistrations),
-                button("List Tickets", this::listTickets)));
+                button("List Tickets", this::listTickets),
+                button("Undo", this::undoLast)));
         add(buttons, BorderLayout.SOUTH);
         refresh();
     }
@@ -112,6 +112,17 @@ class EventsPanel extends TabPanel {
         refresh();
     }
 
+    private void undoLast() {
+        String last = controller.getLastAction();
+        boolean undone = controller.undoLast();
+        if (undone) {
+            showInfo("Undone: " + last);
+        } else {
+            showInfo("Nothing to undo.");
+        }
+        refresh();
+    }
+
     private void deleteEvent() {
         int id = selectedId(table, "an event");
         if (id >= 0 && confirmDelete("event #" + id)) {
@@ -122,10 +133,14 @@ class EventsPanel extends TabPanel {
 
     private void assignVolunteer() {
         int eventId = selectedId(table, "an event");
-        Integer volunteerId = eventId < 0 ? null : askId("Volunteer ID to assign:");
+        if (eventId < 0) return;
+        Integer volunteerId = askId("Volunteer ID to assign:");
         if (volunteerId != null) {
-            showInfo(controller.assignVolunteer(eventId, volunteerId)
-                    ? "Assigned." : "Event or volunteer not found, or already assigned.");
+            if (controller.assignVolunteer(eventId, volunteerId)) {
+                showInfo("Assigned.");
+            } else {
+                showInfo("Event or volunteer not found, or already assigned.");
+            }
             refresh();
         }
     }
@@ -139,38 +154,49 @@ class EventsPanel extends TabPanel {
             return;
         }
         StringBuilder text = new StringBuilder("Suggested volunteers:\n");
-        for (Volunteer v : suggestions) {
-            text.append("  #").append(v.getId()).append(" ").append(v.getName())
-                    .append(" skills=").append(v.getSkills()).append("\n");
+        for (Volunteer volunteer : suggestions) {
+            text.append("  #").append(volunteer.getId()).append(" ").append(volunteer.getName())
+                    .append(" skills=").append(volunteer.getSkills()).append("\n");
         }
         showInfo(text.toString());
     }
 
     private void register() {
         int eventId = selectedId(table, "an event");
-        Integer volunteerId = eventId < 0 ? null : askId("Volunteer ID to register:");
+        if (eventId < 0) return;
+        Integer volunteerId = askId("Volunteer ID to register:");
         if (volunteerId != null) {
             Registration registration = controller.register(eventId, volunteerId);
-            showInfo(registration != null ? "Registered: " + registration
-                    : "Failed (not found or already registered).");
+            if (registration != null) {
+                showInfo("Registered: " + registration);
+            } else {
+                showInfo("Failed (not found or already registered).");
+            }
         }
     }
 
     private void issueTicket() {
         int eventId = selectedId(table, "an event");
-        Integer volunteerId = eventId < 0 ? null : askId("Volunteer ID to issue ticket for:");
+        if (eventId < 0) return;
+        Integer volunteerId = askId("Volunteer ID to issue ticket for:");
         if (volunteerId != null) {
             Ticket ticket = controller.issueTicket(eventId, volunteerId);
-            showInfo(ticket != null ? "Ticket issued: " + ticket
-                    : "Failed (not registered or already issued).");
+            if (ticket != null) {
+                showInfo("Ticket issued: " + ticket);
+            } else {
+                showInfo("Failed (not registered or already issued).");
+            }
         }
     }
 
     private void markAttendance() {
         Integer ticketId = askId("Ticket ID to check in:");
         if (ticketId != null) {
-            showInfo(controller.markAttendance(ticketId)
-                    ? "Checked in." : "Ticket not found or already checked in.");
+            if (controller.markAttendance(ticketId)) {
+                showInfo("Checked in.");
+            } else {
+                showInfo("Ticket not found or already checked in.");
+            }
         }
     }
 
@@ -183,8 +209,8 @@ class EventsPanel extends TabPanel {
             return;
         }
         StringBuilder text = new StringBuilder("Registrations for event #" + eventId + ":\n");
-        for (Registration r : registrations) {
-            text.append("  ").append(r).append("\n");
+        for (Registration registration : registrations) {
+            text.append("  ").append(registration).append("\n");
         }
         showInfo(text.toString());
     }
@@ -198,13 +224,12 @@ class EventsPanel extends TabPanel {
             return;
         }
         StringBuilder text = new StringBuilder("Tickets for event #" + eventId + ":\n");
-        for (Ticket t : tickets) {
-            text.append("  ").append(t).append("\n");
+        for (Ticket ticket : tickets) {
+            text.append("  ").append(ticket).append("\n");
         }
         showInfo(text.toString());
     }
 
-    /** Asks for an id; returns null if the dialog was cancelled or the input is not a number. */
     private Integer askId(String prompt) {
         String input = JOptionPane.showInputDialog(this, prompt);
         if (input == null) return null;
@@ -219,10 +244,10 @@ class EventsPanel extends TabPanel {
     @Override
     protected void refresh() {
         model.setRowCount(0);
-        for (Event e : controller.getAll()) {
-            model.addRow(new Object[]{e.getId(), e.getName(), e.getEventType(), e.getDate(),
-                    e.getLocation(), e.getStatus(), e.getVolunteers().size(),
-                    String.join(", ", e.getRequiredSkills())});
+        for (Event event : controller.getAll()) {
+            model.addRow(new Object[]{event.getId(), event.getName(), event.getEventType(), event.getDate(),
+                    event.getLocation(), event.getStatus(), event.getVolunteers().size(),
+                    String.join(", ", event.getRequiredSkills())});
         }
     }
 }

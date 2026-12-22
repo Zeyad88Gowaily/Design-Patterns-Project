@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** Doubles the amount (corporate matching). */
 public class MatchingFundDecorator extends DonationDecorator {
 
     public MatchingFundDecorator(DonationInfo wrapped) {

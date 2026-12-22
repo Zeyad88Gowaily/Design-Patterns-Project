@@ -9,7 +9,6 @@ import nonprofit.model.Volunteer;
 import nonprofit.observer.Observer;
 import nonprofit.repository.DataStore;
 
-/* Observer: notifies volunteers when an event is created or updated. */
 public class EventUpdateObserver implements Observer {
     private final Notifier notifier = new Notifier(NotificationFactory.create("email"));
     private final List<String> sent = new ArrayList<String>();
@@ -20,15 +19,15 @@ public class EventUpdateObserver implements Observer {
         Event event = (Event) data;
 
         if ("EVENT_CREATED".equals(eventType)) {
-            for (Volunteer v : DataStore.getInstance().volunteers().getAll()) {
-                sent.add(notifier.notify(v.getEmail(),
+            for (Volunteer volunteer : DataStore.getInstance().volunteers().getAll()) {
+                sent.add(notifier.notify(volunteer.getEmail(),
                         "New event created: \"" + event.getName()
                                 + "\" on " + event.getDate()
                                 + " at " + event.getLocation() + ". Registration opens when the event is OPEN."));
             }
         } else if ("EVENT_UPDATED".equals(eventType)) {
-            for (Volunteer v : event.getVolunteers()) {
-                sent.add(notifier.notify(v.getEmail(),
+            for (Volunteer volunteer : event.getVolunteers()) {
+                sent.add(notifier.notify(volunteer.getEmail(),
                         "Event update: \"" + event.getName()
                                 + "\" (" + event.getDate() + ", " + event.getLocation()
                                 + "). Status: " + event.getStatus() + "."));

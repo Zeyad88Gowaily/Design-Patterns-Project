@@ -47,12 +47,16 @@ public class SupabaseAuthService {
             throw new SupabaseException("Supabase authentication response did not contain an access token.");
         }
         String token = response.get("access_token").getAsString();
-        String refreshToken = response.has("refresh_token") && !response.get("refresh_token").isJsonNull()
-                ? response.get("refresh_token").getAsString() : null;
+        String refreshToken = null;
+        if (response.has("refresh_token") && !response.get("refresh_token").isJsonNull()) {
+            refreshToken = response.get("refresh_token").getAsString();
+        }
         client.setSession(token, refreshToken);
         JsonElement user = response.get("user");
-        JsonElement metadata = user != null && user.isJsonObject()
-                ? user.getAsJsonObject().get("app_metadata") : null;
+        JsonElement metadata = null;
+        if (user != null && user.isJsonObject()) {
+            metadata = user.getAsJsonObject().get("app_metadata");
+        }
         boolean admin = metadata != null && metadata.isJsonObject()
                 && new JsonPrimitive("admin").equals(metadata.getAsJsonObject().get("role"));
         return new AuthSession(token, refreshToken, admin);

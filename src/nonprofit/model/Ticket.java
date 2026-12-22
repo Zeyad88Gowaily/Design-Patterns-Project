@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** A ticket for an event. checkedIn records attendance. */
 public class Ticket extends Entity {
     private String ticketNumber;
     private int eventId;

@@ -3,17 +3,15 @@ package nonprofit.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/** An event with its assigned volunteers, required skills and status. */
 public class Event extends Entity {
     private String name;
     private String date;
     private String location;
-    private String eventType = "";              // value from the EVENT_TYPE lookup
+    private String eventType = "";
     private EventState status = EventState.PLANNED;
     private List<Volunteer> volunteers = new ArrayList<Volunteer>();
     private List<String> requiredSkills = new ArrayList<String>();
 
-    // Gson also uses the field defaults for older rows without a status.
     private Event() {}
 
     public Event(String name, String date, String location) {
@@ -27,8 +25,13 @@ public class Event extends Entity {
     public String getLocation()             { return location; }
     public String getEventType()            { return eventType; }
     public String getStatus()               { return getState().name(); }
-    // Gson maps unknown and null status values in legacy rows to null.
-    public EventState getState()            { return status == null ? EventState.PLANNED : status; }
+
+    public EventState getState() {
+        if (status == null) {
+            return EventState.PLANNED;
+        }
+        return status;
+    }
     public List<Volunteer> getVolunteers()   { return volunteers; }
     public List<String> getRequiredSkills()  { return requiredSkills; }
 
@@ -47,8 +50,12 @@ public class Event extends Entity {
 
     @Override
     public String toString() {
+        String typeText = "";
+        if (!eventType.isEmpty()) {
+            typeText = " [" + eventType + "]";
+        }
         return "#" + id + " " + name
-                + (eventType.isEmpty() ? "" : " [" + eventType + "]")
+                + typeText
                 + " (" + date + ", " + location + ") " + getStatus()
                 + " volunteers=" + volunteers.size()
                 + " requiredSkills=" + requiredSkills;

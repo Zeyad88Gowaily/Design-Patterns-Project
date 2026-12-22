@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** A volunteer's registration for an event. */
 public class Registration extends Entity {
     private int volunteerId;
     private int eventId;

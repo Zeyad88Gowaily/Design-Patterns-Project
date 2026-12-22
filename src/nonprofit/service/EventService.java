@@ -13,35 +13,38 @@ import nonprofit.observer.Observer;
 import nonprofit.observer.Subject;
 import nonprofit.repository.DataStore;
 
-/* Event, registration, ticket and attendance operations; implements Subject. */
 public class EventService implements Subject {
     private DataStore db = DataStore.getInstance();
     private final List<Observer> observers = new ArrayList<Observer>();
-    private static final int TICKET_START = 1000;   // first ticket is TKT-1001
+    private static final int TICKET_START = 1000;
 
     @Override
-    public void attach(Observer o) { observers.add(o); }
+    public void attach(Observer observer) { observers.add(observer); }
 
     @Override
-    public void detach(Observer o) { observers.remove(o); }
+    public void detach(Observer observer) { observers.remove(observer); }
 
     @Override
     public void notifyObservers(String eventType, Object data) {
-        for (Observer o : observers) {
-            o.update(eventType, data);
+        for (Observer observer : observers) {
+            observer.update(eventType, data);
         }
     }
 
     public Event create(String name, String date, String location) {
-        Event e = db.events().add(new Event(name, date, location));
-        notifyObservers("EVENT_CREATED", e);
-        return e;
+        Event event = db.events().add(new Event(name, date, location));
+        notifyObservers("EVENT_CREATED", event);
+        return event;
     }
 
     public Event create(String name, String date, String location, String eventType,
                         List<String> requiredSkills) {
         Event event = new Event(name, date, location);
-        event.setEventType(eventType == null ? "" : eventType);
+        if (eventType == null) {
+            event.setEventType("");
+        } else {
+            event.setEventType(eventType);
+        }
         if (requiredSkills != null) {
             event.getRequiredSkills().addAll(requiredSkills);
         }
@@ -54,12 +57,12 @@ public class EventService implements Subject {
     public Event getById(int id)    { return db.events().getById(id); }
 
     public boolean update(int id, String name, String date, String location) {
-        Event e = db.events().getById(id);
-        if (e == null) return false;
-        if (name != null && name.length() > 0)     e.setName(name);
-        if (date != null && date.length() > 0)     e.setDate(date);
-        if (location != null && location.length() > 0) e.setLocation(location);
-        return saveDetails(e);
+        Event event = db.events().getById(id);
+        if (event == null) return false;
+        if (name != null && name.length() > 0)         event.setName(name);
+        if (date != null && date.length() > 0)         event.setDate(date);
+        if (location != null && location.length() > 0) event.setLocation(location);
+        return saveDetails(event);
     }
 
     public boolean changeStatus(int id, EventState next) {
@@ -78,29 +81,28 @@ public class EventService implements Subject {
     public boolean delete(int id) { return db.events().remove(id); }
 
     public boolean assignVolunteer(int eventId, int volunteerId) {
-        Event e = db.events().getById(eventId);
-        Volunteer v = db.volunteers().getById(volunteerId);
-        if (e == null || v == null) return false;
-        for (Volunteer assigned : e.getVolunteers()) {
-            if (assigned.getId() == volunteerId) return false;   // already assigned
+        Event event = db.events().getById(eventId);
+        Volunteer volunteer = db.volunteers().getById(volunteerId);
+        if (event == null || volunteer == null) return false;
+        for (Volunteer assigned : event.getVolunteers()) {
+            if (assigned.getId() == volunteerId) return false;
         }
-        e.getVolunteers().add(v);
-        if (!db.events().save(e)) return false;
-        notifyObservers("EVENT_UPDATED", e);
+        event.getVolunteers().add(volunteer);
+        if (!db.events().save(event)) return false;
+        notifyObservers("EVENT_UPDATED", event);
         return true;
     }
 
-    /** Volunteers who have at least one of the event's required skills. */
     public List<Volunteer> suggestVolunteers(int eventId) {
-        Event e = db.events().getById(eventId);
-        if (e == null) return new ArrayList<Volunteer>();
+        Event event = db.events().getById(eventId);
+        if (event == null) return new ArrayList<Volunteer>();
 
         List<Volunteer> suggestions = new ArrayList<Volunteer>();
-        for (Volunteer v : db.volunteers().getAll()) {
-            for (String required : e.getRequiredSkills()) {
-                for (String skill : v.getSkills()) {
-                    if (skill.equalsIgnoreCase(required) && !suggestions.contains(v)) {
-                        suggestions.add(v);
+        for (Volunteer volunteer : db.volunteers().getAll()) {
+            for (String required : event.getRequiredSkills()) {
+                for (String skill : volunteer.getSkills()) {
+                    if (skill.equalsIgnoreCase(required) && !suggestions.contains(volunteer)) {
+                        suggestions.add(volunteer);
                     }
                 }
             }
@@ -116,50 +118,46 @@ public class EventService implements Subject {
         return event;
     }
 
-    /** Returns null if the event or volunteer is missing, or the volunteer is already registered. */
     public Registration register(int eventId, int volunteerId) {
-        Event e = openEvent(eventId);
-        Volunteer v = db.volunteers().getById(volunteerId);
-        if (e == null || v == null) return null;
+        Event event = openEvent(eventId);
+        Volunteer volunteer = db.volunteers().getById(volunteerId);
+        if (event == null || volunteer == null) return null;
 
-        for (Registration r : db.registrations().getAll()) {
-            if (r.getEventId() == eventId && r.getVolunteerId() == volunteerId) {
+        for (Registration registration : db.registrations().getAll()) {
+            if (registration.getEventId() == eventId && registration.getVolunteerId() == volunteerId) {
                 return null;
             }
         }
 
-        Registration reg = new Registration(volunteerId, eventId, LocalDate.now().toString());
-        return db.registrations().add(reg);
+        Registration newRegistration = new Registration(volunteerId, eventId, LocalDate.now().toString());
+        return db.registrations().add(newRegistration);
     }
 
-    /** Registrations for one event. */
     public List<Registration> getRegistrations(int eventId) {
         List<Registration> result = new ArrayList<Registration>();
-        for (Registration r : db.registrations().getAll()) {
-            if (r.getEventId() == eventId) result.add(r);
+        for (Registration registration : db.registrations().getAll()) {
+            if (registration.getEventId() == eventId) result.add(registration);
         }
         return result;
     }
 
-    /** Returns null if the volunteer is not registered or already has a ticket. */
     public Ticket issueTicket(int eventId, int volunteerId) {
         if (openEvent(eventId) == null) return null;
         boolean registered = false;
-        for (Registration r : db.registrations().getAll()) {
-            if (r.getEventId() == eventId && r.getVolunteerId() == volunteerId) {
+        for (Registration registration : db.registrations().getAll()) {
+            if (registration.getEventId() == eventId && registration.getVolunteerId() == volunteerId) {
                 registered = true;
                 break;
             }
         }
         if (!registered) return null;
 
-        // Continue from the highest stored ticket number so numbers stay unique across restarts.
         int highest = TICKET_START;
-        for (Ticket t : db.tickets().getAll()) {
-            if (t.getEventId() == eventId && t.getVolunteerId() == volunteerId) {
+        for (Ticket existingTicket : db.tickets().getAll()) {
+            if (existingTicket.getEventId() == eventId && existingTicket.getVolunteerId() == volunteerId) {
                 return null;
             }
-            highest = Math.max(highest, numberOf(t.getTicketNumber()));
+            highest = Math.max(highest, numberOf(existingTicket.getTicketNumber()));
         }
 
         String ticketNumber = "TKT-" + (highest + 1);
@@ -175,25 +173,23 @@ public class EventService implements Subject {
         }
     }
 
-    /** Tickets for one event. */
     public List<Ticket> getTickets(int eventId) {
         List<Ticket> result = new ArrayList<Ticket>();
-        for (Ticket t : db.tickets().getAll()) {
-            if (t.getEventId() == eventId) result.add(t);
+        for (Ticket ticket : db.tickets().getAll()) {
+            if (ticket.getEventId() == eventId) result.add(ticket);
         }
         return result;
     }
 
-    /** Checks the ticket in. Returns false if it is missing or already used. */
     public boolean markAttendance(int ticketId) {
-        Ticket t = db.tickets().getById(ticketId);
-        if (t == null || t.isCheckedIn()) return false;
-        Event event = getById(t.getEventId());
+        Ticket ticket = db.tickets().getById(ticketId);
+        if (ticket == null || ticket.isCheckedIn()) return false;
+        Event event = getById(ticket.getEventId());
         if (event == null) return false;
         if (!event.getState().allowsCheckIn()) {
             throw new IllegalStateException("Check-in requires an ONGOING event.");
         }
-        t.checkIn();
-        return db.tickets().save(t);
+        ticket.checkIn();
+        return db.tickets().save(ticket);
     }
 }

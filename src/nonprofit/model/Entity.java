@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** Base class for everything stored in the database. Holds the id. */
 public abstract class Entity {
     protected int id;
 

@@ -1,10 +1,8 @@
 package nonprofit.service;
 
-
 import nonprofit.model.*;
 import nonprofit.repository.DataStore;
 
-/** Factory: creates the Donation subclass that matches a type from the DONATION_TYPE lookup table. */
 public class DonationFactory {
     public static Donation create(String type, Donor donor, double amount, String detail) {
         String key = normalize(type);
@@ -21,12 +19,13 @@ public class DonationFactory {
         return new OnlineDonation(donor, amount);
     }
 
-    /** Lower-cases and strips punctuation, so "In-Kind" and "inkind" match. */
     private static String normalize(String type) {
-        return type == null ? "" : type.replaceAll("[^A-Za-z]", "").toLowerCase();
+        if (type == null) {
+            return "";
+        }
+        return type.replaceAll("[^A-Za-z]", "").toLowerCase();
     }
 
-    /** True if the DONATION_TYPE lookup table contains the type. */
     private static boolean isConfiguredType(String key) {
         for (LookupItem item : DataStore.getInstance().lookups().getAll()) {
             if ("DONATION_TYPE".equals(item.getCategory()) && normalize(item.getName()).equals(key)) {

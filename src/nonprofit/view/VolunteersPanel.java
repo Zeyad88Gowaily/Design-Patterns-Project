@@ -12,7 +12,6 @@ import javax.swing.table.DefaultTableModel;
 import nonprofit.controller.VolunteerPanelController;
 import nonprofit.model.Volunteer;
 
-/** Volunteers tab. */
 class VolunteersPanel extends TabPanel {
     private final VolunteerPanelController controller;
     private final DefaultTableModel model = newModel("ID", "Name", "Email", "Skills", "Availability", "Hours");
@@ -105,8 +104,8 @@ class VolunteersPanel extends TabPanel {
             return;
         }
         StringBuilder text = new StringBuilder("Volunteers with skill '" + skill.trim() + "':\n");
-        for (Volunteer v : matches) {
-            text.append("  #").append(v.getId()).append(" ").append(v.getName()).append("\n");
+        for (Volunteer volunteer : matches) {
+            text.append("  #").append(volunteer.getId()).append(" ").append(volunteer.getName()).append("\n");
         }
         showInfo(text.toString());
     }
@@ -114,9 +113,10 @@ class VolunteersPanel extends TabPanel {
     @Override
     protected void refresh() {
         model.setRowCount(0);
-        for (Volunteer v : controller.getAll()) {
-            model.addRow(new Object[]{v.getId(), v.getName(), v.getEmail(),
-                    String.join(", ", v.getSkills()), String.join(", ", v.getAvailability()), v.getHours()});
+        for (Volunteer volunteer : controller.getAll()) {
+            model.addRow(new Object[]{volunteer.getId(), volunteer.getName(), volunteer.getEmail(),
+                    String.join(", ", volunteer.getSkills()), String.join(", ", volunteer.getAvailability()),
+                    volunteer.getHours()});
         }
     }
 }

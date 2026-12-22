@@ -18,18 +18,17 @@ import javax.swing.JTextField;
 import nonprofit.repository.SupabaseException;
 import nonprofit.service.SupabaseAuthService;
 
-/** Sign-in and create-account window. Returns the session once the user is signed in. */
 public final class AuthenticationDialog {
     private AuthenticationDialog() {
     }
 
-    /** Shows the window and blocks until the user signs in or closes it (then returns null). */
     public static SupabaseAuthService.AuthSession show(SupabaseAuthService authService) {
         final SupabaseAuthService.AuthSession[] result = new SupabaseAuthService.AuthSession[1];
         final boolean[] signup = {false};
 
         JDialog dialog = new JDialog((java.awt.Frame) null, "MissionOS", true);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        final JPanel content = new JPanel(new BorderLayout(0, 16));
 
         JLabel title = new JLabel("MissionOS");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 26f));
@@ -60,12 +59,22 @@ public final class AuthenticationDialog {
         confirmation.setVisible(false);
 
         Runnable refreshMode = () -> {
-            heading.setText(signup[0] ? "Create your account" : "Sign in to continue");
-            submit.setText(signup[0] ? "Create account" : "Sign in");
-            switchMode.setText(signup[0] ? "I already have an account" : "Create an account");
+            if (signup[0]) {
+                heading.setText("Create your account");
+                submit.setText("Create account");
+                switchMode.setText("I already have an account");
+            } else {
+                heading.setText("Sign in to continue");
+                submit.setText("Sign in");
+                switchMode.setText("Create an account");
+            }
             confirmLabel.setVisible(signup[0]);
             confirmation.setVisible(signup[0]);
             message.setText(" ");
+            content.setPreferredSize(null);
+            dialog.pack();
+            int height = content.getPreferredSize().height;
+            content.setPreferredSize(new Dimension(420, height));
             dialog.pack();
         };
         switchMode.addActionListener(e -> {
@@ -119,7 +128,6 @@ public final class AuthenticationDialog {
         head.add(title);
         head.add(heading);
 
-        JPanel content = new JPanel(new BorderLayout(0, 16));
         content.setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
         content.add(head, BorderLayout.NORTH);
         content.add(form, BorderLayout.CENTER);

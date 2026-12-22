@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** A person or group that receives help from the organisation. */
 public class Beneficiary extends Entity {
     private String name;
     private String contact;

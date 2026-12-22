@@ -1,6 +1,5 @@
 package nonprofit.communication;
 
-/* Strategy context sends messages with whichever strategy is currently set. */
 public class Notifier {
     private NotificationStrategy strategy;
 

@@ -2,6 +2,9 @@ package nonprofit.controller;
 
 import java.util.List;
 
+import nonprofit.command.AssignVolunteerCommand;
+import nonprofit.command.CommandHistory;
+import nonprofit.command.RegisterVolunteerCommand;
 import nonprofit.model.Event;
 import nonprofit.model.EventState;
 import nonprofit.model.Registration;
@@ -11,6 +14,7 @@ import nonprofit.service.EventService;
 
 public class EventPanelController {
     private final EventService service;
+    private final CommandHistory history = new CommandHistory();
 
     public EventPanelController(EventService service) {
         this.service = service;
@@ -38,7 +42,7 @@ public class EventPanelController {
     }
 
     public boolean assignVolunteer(int eventId, int volunteerId) {
-        return service.assignVolunteer(eventId, volunteerId);
+        return history.run(new AssignVolunteerCommand(service, eventId, volunteerId));
     }
 
     public List<Volunteer> suggestVolunteers(int eventId) {
@@ -46,7 +50,19 @@ public class EventPanelController {
     }
 
     public Registration register(int eventId, int volunteerId) {
-        return service.register(eventId, volunteerId);
+        RegisterVolunteerCommand cmd = new RegisterVolunteerCommand(service, eventId, volunteerId);
+        if (history.run(cmd)) {
+            return cmd.getCreatedRegistration();
+        }
+        return null;
+    }
+
+    public boolean undoLast() {
+        return history.undoLast();
+    }
+
+    public String getLastAction() {
+        return history.getLastDescription();
     }
 
     public Ticket issueTicket(int eventId, int volunteerId) {

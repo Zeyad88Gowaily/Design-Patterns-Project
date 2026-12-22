@@ -5,6 +5,8 @@ import java.util.List;
 import nonprofit.model.Donation;
 import nonprofit.model.DonationInfo;
 import nonprofit.model.Donor;
+import nonprofit.payment.PayPalPaymentAdapter;
+import nonprofit.payment.StripePaymentAdapter;
 import nonprofit.service.DonationService;
 
 public class DonationPanelController {
@@ -12,6 +14,14 @@ public class DonationPanelController {
 
     public DonationPanelController(DonationService service) {
         this.service = service;
+    }
+
+    public void setPaymentProvider(String provider) {
+        if ("PayPal".equalsIgnoreCase(provider)) {
+            service.setPaymentProcessor(new PayPalPaymentAdapter());
+        } else {
+            service.setPaymentProcessor(new StripePaymentAdapter());
+        }
     }
 
     public Donor addDonor(String name, String email, String phone, String channel) {

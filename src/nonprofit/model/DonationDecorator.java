@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** Decorator: base class for add-ons that wrap a DonationInfo. */
 public abstract class DonationDecorator implements DonationInfo {
     protected DonationInfo wrapped;
 

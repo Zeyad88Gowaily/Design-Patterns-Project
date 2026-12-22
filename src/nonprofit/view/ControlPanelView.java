@@ -20,7 +20,6 @@ import nonprofit.controller.LookupPanelController;
 import nonprofit.controller.NotificationPanelController;
 import nonprofit.controller.VolunteerPanelController;
 
-/** Main Swing window: a header and one tab per module. Each tab is its own class. */
 public class ControlPanelView extends JFrame {
 
     public ControlPanelView(DashboardPanelController dashboard,
@@ -45,7 +44,7 @@ public class ControlPanelView extends JFrame {
         tabs.addTab("Beneficiaries", new BeneficiariesPanel(beneficiaries, lookups));
         tabs.addTab("Notifications", new NotificationsPanel(notifications));
         tabs.addTab("Lookup Tables", new LookupPanel(lookups));
-        // Show current data every time a tab is opened.
+
         tabs.addChangeListener(e -> {
             Component selected = tabs.getSelectedComponent();
             if (selected instanceof TabPanel) {
@@ -73,7 +72,11 @@ public class ControlPanelView extends JFrame {
         JButton theme = new JButton("Dark mode");
         theme.addActionListener(e -> {
             Theme.toggle();
-            theme.setText(Theme.isDark() ? "Light mode" : "Dark mode");
+            if (Theme.isDark()) {
+                theme.setText("Light mode");
+            } else {
+                theme.setText("Dark mode");
+            }
         });
         JButton signOut = new JButton("Sign out");
         signOut.addActionListener(e -> {

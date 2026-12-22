@@ -13,7 +13,6 @@ import nonprofit.controller.BeneficiaryPanelController;
 import nonprofit.controller.LookupPanelController;
 import nonprofit.model.Beneficiary;
 
-/** Beneficiaries tab. The need is chosen from the NEED_TYPE lookup table. */
 class BeneficiariesPanel extends TabPanel {
     private final BeneficiaryPanelController controller;
     private final LookupPanelController lookups;
@@ -79,8 +78,9 @@ class BeneficiariesPanel extends TabPanel {
     @Override
     protected void refresh() {
         model.setRowCount(0);
-        for (Beneficiary b : controller.getAll()) {
-            model.addRow(new Object[]{b.getId(), b.getName(), b.getContact(), b.getNeed()});
+        for (Beneficiary beneficiary : controller.getAll()) {
+            model.addRow(new Object[]{beneficiary.getId(), beneficiary.getName(),
+                    beneficiary.getContact(), beneficiary.getNeed()});
         }
     }
 }

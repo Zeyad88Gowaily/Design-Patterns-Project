@@ -22,12 +22,10 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
-/** Small Swing helpers shared by the windows, so every screen looks the same. */
 final class Ui {
     private Ui() {
     }
 
-    /** A sortable table with comfortable rows. */
     static JTable table(DefaultTableModel model) {
         JTable table = new JTable(model);
         table.setRowHeight(30);
@@ -49,7 +47,6 @@ final class Ui {
         return table;
     }
 
-    /** The table in a scroll pane with a search box above it that filters every column. */
     static JPanel searchable(JTable table) {
         JTextField search = new JTextField();
         search.putClientProperty("JTextField.placeholderText", "Search...");
@@ -64,9 +61,12 @@ final class Ui {
                 TableRowSorter<DefaultTableModel> sorter =
                         (TableRowSorter<DefaultTableModel>) table.getRowSorter();
                 String text = search.getText().trim();
-                sorter.setRowFilter(text.isEmpty() ? null
-                        : RowFilter.<DefaultTableModel, Integer>regexFilter(
-                                "(?i)" + Pattern.quote(text)));
+                if (text.isEmpty()) {
+                    sorter.setRowFilter(null);
+                } else {
+                    sorter.setRowFilter(RowFilter.<DefaultTableModel, Integer>regexFilter(
+                            "(?i)" + Pattern.quote(text)));
+                }
             }
         });
         JPanel panel = new JPanel(new BorderLayout(0, 8));
@@ -75,10 +75,6 @@ final class Ui {
         return panel;
     }
 
-    /**
-     * A two-column form. A String is the label of the component that follows it;
-     * a component without a label spans both columns.
-     */
     static JPanel form(Object... parts) {
         JPanel panel = new JPanel(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
@@ -113,14 +109,12 @@ final class Ui {
         return panel;
     }
 
-    /** Fills the button with the accent colour to mark the main action. */
     static JButton primary(JButton button) {
         button.putClientProperty("FlatLaf.style",
                 "background: @accentColor; foreground: #ffffff; focusedBackground: lighten(@accentColor, 8%)");
         return button;
     }
 
-    /** Empty border used around the content of every tab. */
     static javax.swing.border.Border padding() {
         return BorderFactory.createEmptyBorder(14, 14, 14, 14);
     }

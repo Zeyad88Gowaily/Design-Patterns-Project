@@ -3,7 +3,6 @@ package nonprofit.service;
 import java.util.List;
 import nonprofit.model.LookupItem;
 
-/** Everyone can read lookup values. Only admins can change them. */
 public final class AdminLookupProxy implements LookupOperations {
     private final LookupOperations delegate;
     private final boolean admin;

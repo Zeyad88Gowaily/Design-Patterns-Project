@@ -1,6 +1,5 @@
 package nonprofit.model;
 
-/** Adds 25% Gift Aid to the amount. */
 public class GiftAidDecorator extends DonationDecorator {
 
     public GiftAidDecorator(DonationInfo wrapped) {
