@@ -1,5 +1,6 @@
 package nonprofit.model;
 
+// Donation of physical items rather than money.
 public class InKindDonation extends Donation {
     private String item;
 

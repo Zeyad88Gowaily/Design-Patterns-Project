@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import nonprofit.model.Donation;
 import nonprofit.model.Donor;
 
+// Repository that loads donations and resolves their donor by foreign key.
 public class DonationRepository extends SupabaseRepository<Donation> {
     private final EntityJsonCodec<Donor> donorCodec = new EntityJsonCodec<Donor>(Donor.class);
 

@@ -7,6 +7,7 @@ import com.google.gson.JsonPrimitive;
 import nonprofit.repository.SupabaseException;
 import nonprofit.repository.SupabaseRestClient;
 
+// Service for signing in, signing up, signing out, and checking admin role.
 public class SupabaseAuthService {
     private final SupabaseRestClient client;
 

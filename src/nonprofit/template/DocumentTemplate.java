@@ -1,6 +1,8 @@
 package nonprofit.template;
 
+// Template Method defining the fixed official document layout.
 public abstract class DocumentTemplate {
+    // Fixed template skeleton: header, body, summary, then footer.
     public final String generate() {
         return buildHeader() + "\n" + buildBody() + "\n" + buildSummary() + "\n" + buildFooter();
     }

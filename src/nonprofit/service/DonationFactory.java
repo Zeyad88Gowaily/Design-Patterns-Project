@@ -3,6 +3,7 @@ package nonprofit.service;
 import nonprofit.model.*;
 import nonprofit.repository.DataStore;
 
+// Simple Factory creating the Donation subclass matching a lookup type.
 public class DonationFactory {
     public static Donation create(String type, Donor donor, double amount, String detail) {
         String key = normalize(type);

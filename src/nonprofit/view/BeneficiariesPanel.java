@@ -13,6 +13,7 @@ import nonprofit.controller.BeneficiaryPanelController;
 import nonprofit.controller.LookupPanelController;
 import nonprofit.model.Beneficiary;
 
+// Swing tab for managing beneficiaries.
 class BeneficiariesPanel extends TabPanel {
     private final BeneficiaryPanelController controller;
     private final LookupPanelController lookups;

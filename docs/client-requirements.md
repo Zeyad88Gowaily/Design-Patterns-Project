@@ -20,7 +20,7 @@ Each one is traced to the class or pattern that implements it.
 |---|---|---|---|
 | R7 | Volunteers state the days they are available | High | `Volunteer.availability` |
 | R8 | Match volunteers to events by skill | High | `VolunteerService.matchBySkill`, `EventService.suggestVolunteers` |
-| R9 | Track volunteer hours for certificates | Medium | `Volunteer.addHours`, `VolunteerCertificateDocument`, `DocumentTemplate` (Template Method) |
+| R9 | Track volunteer hours for certificates | Medium | `VolunteerService.addHours`, `Volunteer.addHours`, `VolunteerCertificateDocument`, `DocumentTemplate` (Template Method) — **Log Hours** and **Certificate** buttons in Volunteers tab |
 | R10 | Event registration with tickets | High | `Registration`, `Ticket` |
 | R11 | Check-in at the event | Medium | `Ticket.checkIn`, `EventService.markAttendance` |
 | R12 | Volunteers are told when an event is created or updated | High | `EventUpdateObserver` (Observer) |

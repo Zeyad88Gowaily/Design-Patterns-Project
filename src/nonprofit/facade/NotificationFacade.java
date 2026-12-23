@@ -12,6 +12,7 @@ import nonprofit.service.BeneficiaryService;
 import nonprofit.service.DonationService;
 import nonprofit.service.VolunteerService;
 
+// Facade that resolves recipients and sends messages via Notifier.
 public class NotificationFacade {
     public static final String[] CHANNELS = {"email", "sms", "social"};
     public static final String[] AUDIENCES = {"Custom recipient", "All donors", "All volunteers", "All beneficiaries"};

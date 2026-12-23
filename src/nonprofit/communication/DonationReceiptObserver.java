@@ -7,6 +7,7 @@ import java.util.List;
 import nonprofit.model.Donation;
 import nonprofit.observer.Observer;
 
+// Observer that records a receipt message when a donation is received.
 public class DonationReceiptObserver implements Observer {
     private final Notifier notifier = new Notifier(NotificationFactory.create("email"));
     private final List<String> sent = new ArrayList<String>();

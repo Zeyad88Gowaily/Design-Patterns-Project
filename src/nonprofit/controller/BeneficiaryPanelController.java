@@ -5,6 +5,7 @@ import java.util.List;
 import nonprofit.model.Beneficiary;
 import nonprofit.service.BeneficiaryService;
 
+// Controller linking the Beneficiaries tab to BeneficiaryService.
 public class BeneficiaryPanelController {
     private final BeneficiaryService service;
 

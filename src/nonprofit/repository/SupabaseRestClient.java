@@ -17,6 +17,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
+// HTTP client handling Supabase Auth tokens and PostgREST requests.
 public class SupabaseRestClient {
     private static final Pattern TABLE_NAME = Pattern.compile("[a-z_]+");
     private static final int TIMEOUT_MILLIS = 15000;

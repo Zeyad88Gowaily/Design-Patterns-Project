@@ -22,6 +22,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
+// Shared Swing helpers for tables, search filtering, forms, and buttons.
 final class Ui {
     private Ui() {
     }

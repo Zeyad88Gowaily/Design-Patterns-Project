@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 
 import nonprofit.model.Donor;
 
+// Adapter translating PaymentProcessor calls to StripeApiClient.
 public class StripePaymentAdapter implements PaymentProcessor {
     private static final String CURRENCY = "usd";
 
@@ -21,6 +22,7 @@ public class StripePaymentAdapter implements PaymentProcessor {
     }
 
     @Override
+    // Convert dollars to cents because Stripe expects smallest currency unit.
     public String charge(Donor donor, double amount) {
         long cents = Math.round(amount * 100);
         JsonObject response = client.createPaymentIntent(cents, CURRENCY);
@@ -38,6 +40,7 @@ public class StripePaymentAdapter implements PaymentProcessor {
 
     @Override
     public boolean refund(String transactionId) {
-        return "succeeded".equals(client.createRefund(transactionId).get("status").getAsString());
+        JsonObject response = client.createRefund(transactionId);
+        return "succeeded".equals(response.get("status").getAsString());
     }
 }

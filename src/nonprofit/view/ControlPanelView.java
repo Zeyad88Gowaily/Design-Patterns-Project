@@ -20,6 +20,7 @@ import nonprofit.controller.LookupPanelController;
 import nonprofit.controller.NotificationPanelController;
 import nonprofit.controller.VolunteerPanelController;
 
+// Main Swing window hosting all tabs, theme toggle, and sign-out.
 public class ControlPanelView extends JFrame {
 
     public ControlPanelView(DashboardPanelController dashboard,

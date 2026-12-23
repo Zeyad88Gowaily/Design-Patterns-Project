@@ -13,6 +13,7 @@ import javax.swing.table.DefaultTableModel;
 import nonprofit.controller.LookupPanelController;
 import nonprofit.model.LookupItem;
 
+// Swing tab for viewing and editing lookup table entries.
 class LookupPanel extends TabPanel {
     private final LookupPanelController controller;
     private final JComboBox<String> category =

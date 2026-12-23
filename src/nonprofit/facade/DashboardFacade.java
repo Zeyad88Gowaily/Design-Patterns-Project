@@ -12,6 +12,7 @@ import nonprofit.service.DonationService;
 import nonprofit.service.EventService;
 import nonprofit.service.VolunteerService;
 
+// Facade that gathers dashboard stats and lists from four services.
 public class DashboardFacade {
     private final DonationService donations;
     private final VolunteerService volunteers;

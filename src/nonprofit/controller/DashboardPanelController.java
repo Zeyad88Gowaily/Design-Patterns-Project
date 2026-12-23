@@ -7,6 +7,7 @@ import nonprofit.facade.DashboardFacade;
 import nonprofit.model.Donation;
 import nonprofit.model.Event;
 
+// Controller linking the Dashboard tab to DashboardFacade.
 public class DashboardPanelController {
     private final DashboardFacade facade;
 

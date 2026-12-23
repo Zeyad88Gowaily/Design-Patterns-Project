@@ -5,6 +5,7 @@ import java.util.List;
 import nonprofit.model.Donation;
 import nonprofit.model.Donor;
 
+// Template subclass building a donor's annual tax statement.
 public class TaxDocument extends DocumentTemplate {
     private final Donor donor;
     private final List<Donation> donations;

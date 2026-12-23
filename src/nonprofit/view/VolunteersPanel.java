@@ -1,6 +1,7 @@
 package nonprofit.view;
 
 import java.awt.BorderLayout;
+import java.awt.GridLayout;
 import java.util.List;
 
 import javax.swing.JOptionPane;
@@ -11,7 +12,9 @@ import javax.swing.table.DefaultTableModel;
 
 import nonprofit.controller.VolunteerPanelController;
 import nonprofit.model.Volunteer;
+import nonprofit.template.VolunteerCertificateDocument;
 
+// Swing tab for volunteers, skills, availability, hours, and certificates.
 class VolunteersPanel extends TabPanel {
     private final VolunteerPanelController controller;
     private final DefaultTableModel model = newModel("ID", "Name", "Email", "Skills", "Availability", "Hours");
@@ -20,14 +23,19 @@ class VolunteersPanel extends TabPanel {
     VolunteersPanel(VolunteerPanelController controller) {
         this.controller = controller;
         add(Ui.searchable(table), BorderLayout.CENTER);
-        add(buttonRow(
+        JPanel buttons = new JPanel(new GridLayout(2, 1, 5, 5));
+        buttons.add(buttonRow(
                 primaryButton("Add", this::addVolunteer),
                 button("Edit", this::editVolunteer),
                 button("Delete", this::deleteVolunteer),
+                button("Refresh", this::refresh)));
+        buttons.add(buttonRow(
                 button("Add Skill", this::addSkill),
                 button("Set Availability", this::setAvailability),
-                button("Match by Skill", this::matchBySkill),
-                button("Refresh", this::refresh)), BorderLayout.SOUTH);
+                button("Log Hours", this::logHours),
+                button("Certificate", this::showCertificate),
+                button("Match by Skill", this::matchBySkill)));
+        add(buttons, BorderLayout.SOUTH);
         refresh();
     }
 
@@ -93,6 +101,33 @@ class VolunteersPanel extends TabPanel {
             controller.setAvailability(id, splitList(input));
             refresh();
         }
+    }
+
+    // Prompt for hours and add them to the selected volunteer.
+    private void logHours() {
+        int id = selectedId(table, "a volunteer");
+        if (id < 0) return;
+        String input = JOptionPane.showInputDialog(this, "Hours to add:");
+        if (input == null) return;
+        try {
+            double hours = Double.parseDouble(input.trim());
+            controller.addHours(id, hours);
+            refresh();
+        } catch (NumberFormatException ex) {
+            showError("Hours must be a number.");
+        }
+    }
+
+    // Generate and display a certificate for the selected volunteer.
+    private void showCertificate() {
+        int id = selectedId(table, "a volunteer");
+        if (id < 0) return;
+        Volunteer volunteer = controller.getById(id);
+        if (volunteer == null) {
+            showError("Volunteer not found.");
+            return;
+        }
+        showInfo(new VolunteerCertificateDocument(volunteer).generate());
     }
 
     private void matchBySkill() {

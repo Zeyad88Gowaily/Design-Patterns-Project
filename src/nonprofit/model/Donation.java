@@ -2,6 +2,7 @@ package nonprofit.model;
 
 import java.time.LocalDate;
 
+// Base class for donations; implements DonationInfo for decorators.
 public abstract class Donation extends Entity implements DonationInfo {
     protected Donor donor;
     protected double amount;

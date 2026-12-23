@@ -6,6 +6,7 @@ import java.util.List;
 import nonprofit.model.LookupItem;
 import nonprofit.repository.DataStore;
 
+// Service for reading and editing lookup table values.
 public class LookupService implements LookupOperations {
     private DataStore db = DataStore.getInstance();
 

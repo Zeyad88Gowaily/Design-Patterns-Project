@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import nonprofit.model.Event;
 import nonprofit.model.Volunteer;
 
+// Repository that manages events and their assigned volunteer join rows.
 public class EventRepository extends SupabaseRepository<Event> {
     public EventRepository(SupabaseRestClient client) {
         super(client, "events", Event.class);

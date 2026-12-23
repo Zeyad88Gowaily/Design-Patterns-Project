@@ -2,6 +2,7 @@ package nonprofit.repository;
 
 import nonprofit.model.*;
 
+// Singleton holding all repository instances for the app.
 public class DataStore {
     private static DataStore instance;
 
@@ -34,6 +35,7 @@ public class DataStore {
         }
     }
 
+    // Return the single shared DataStore instance.
     public static synchronized DataStore getInstance() {
         if (instance == null) {
             throw new IllegalStateException("DataStore must be configured with an authenticated Supabase client.");

@@ -3,6 +3,7 @@ package nonprofit.service;
 import java.util.List;
 import nonprofit.model.LookupItem;
 
+// Protection Proxy allowing reads for all users and writes for admins only.
 public final class AdminLookupProxy implements LookupOperations {
     private final LookupOperations delegate;
     private final boolean admin;
@@ -12,6 +13,7 @@ public final class AdminLookupProxy implements LookupOperations {
         this.admin = admin;
     }
 
+    // Block non-admin accounts from modifying lookup tables.
     private void requireAdmin() {
         if (!admin) throw new SecurityException("Only admins can change lookup tables.");
     }

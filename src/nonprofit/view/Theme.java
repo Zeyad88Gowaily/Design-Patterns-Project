@@ -7,6 +7,7 @@ import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 
+// Configures FlatLaf light and dark themes for Swing.
 public final class Theme {
     private static boolean dark;
 

@@ -5,6 +5,7 @@ import java.util.List;
 import nonprofit.model.Beneficiary;
 import nonprofit.repository.DataStore;
 
+// Service for managing beneficiary records.
 public class BeneficiaryService {
     private DataStore db = DataStore.getInstance();
 

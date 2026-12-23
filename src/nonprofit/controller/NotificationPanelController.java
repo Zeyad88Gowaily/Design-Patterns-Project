@@ -4,6 +4,7 @@ import java.util.List;
 
 import nonprofit.facade.NotificationFacade;
 
+// Controller linking the Notifications tab to NotificationFacade.
 public class NotificationPanelController {
     public static final String[] CHANNELS = NotificationFacade.CHANNELS;
     public static final String[] AUDIENCES = NotificationFacade.AUDIENCES;

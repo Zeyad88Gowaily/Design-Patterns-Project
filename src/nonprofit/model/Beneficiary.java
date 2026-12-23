@@ -1,5 +1,6 @@
 package nonprofit.model;
 
+// Entity representing a beneficiary and the type of help they need.
 public class Beneficiary extends Entity {
     private String name;
     private String contact;

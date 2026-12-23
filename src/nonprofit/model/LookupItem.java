@@ -1,5 +1,6 @@
 package nonprofit.model;
 
+// Entity for one editable lookup value (skill, type, or need).
 public class LookupItem extends Entity {
     private String name;
     private String category;

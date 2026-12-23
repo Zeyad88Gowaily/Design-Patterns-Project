@@ -12,6 +12,7 @@ import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
 import nonprofit.service.EventService;
 
+// Controller linking the Events tab to EventService and CommandHistory.
 public class EventPanelController {
     private final EventService service;
     private final CommandHistory history = new CommandHistory();

@@ -12,6 +12,7 @@ import nonprofit.model.Donation;
 import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 
+// Generic Repository implementation backed by Supabase REST calls.
 public class SupabaseRepository<T extends Entity> implements Repository<T> {
     private final SupabaseRestClient client;
     private final String table;

@@ -2,6 +2,7 @@ package nonprofit.model;
 
 import java.util.List;
 
+// State enum enforcing valid event lifecycle transitions.
 public enum EventState {
     PLANNED {
         @Override public List<EventState> nextStates() { return List.of(OPEN, CANCELLED); }

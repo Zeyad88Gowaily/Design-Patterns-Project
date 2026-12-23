@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 
 import nonprofit.model.Donor;
 
+// Adapter translating PaymentProcessor calls to PayPalApiClient.
 public class PayPalPaymentAdapter implements PaymentProcessor {
     private static final String CURRENCY = "USD";
 
@@ -23,6 +24,7 @@ public class PayPalPaymentAdapter implements PaymentProcessor {
     }
 
     @Override
+    // Format amount as a decimal string and read the nested capture ID.
     public String charge(Donor donor, double amount) {
         String total = String.format(Locale.ROOT, "%.2f", amount);
         JsonObject order = client.createOrder(total, CURRENCY);
@@ -35,13 +37,15 @@ public class PayPalPaymentAdapter implements PaymentProcessor {
             }
             throw new IllegalStateException("PayPal did not accept the payment from " + donorName + ".");
         }
-        return order.getAsJsonArray("purchase_units").get(0).getAsJsonObject()
-                .getAsJsonObject("payments").getAsJsonArray("captures").get(0).getAsJsonObject()
-                .get("id").getAsString();
+        JsonObject firstUnit = order.getAsJsonArray("purchase_units").get(0).getAsJsonObject();
+        JsonObject payments = firstUnit.getAsJsonObject("payments");
+        JsonObject firstCapture = payments.getAsJsonArray("captures").get(0).getAsJsonObject();
+        return firstCapture.get("id").getAsString();
     }
 
     @Override
     public boolean refund(String transactionId) {
-        return "COMPLETED".equals(client.refundCapture(transactionId).get("status").getAsString());
+        JsonObject response = client.refundCapture(transactionId);
+        return "COMPLETED".equals(response.get("status").getAsString());
     }
 }

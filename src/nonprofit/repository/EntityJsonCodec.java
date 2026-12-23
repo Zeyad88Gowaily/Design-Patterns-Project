@@ -18,6 +18,7 @@ import nonprofit.model.Event;
 import nonprofit.model.InKindDonation;
 import nonprofit.model.OnlineDonation;
 
+// Converts entities to and from JSON for Supabase storage.
 public class EntityJsonCodec<T extends Entity> {
     private final Class<T> entityType;
     private final Gson gson;

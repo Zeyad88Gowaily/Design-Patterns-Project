@@ -38,7 +38,7 @@ Online donations are charged through `PaymentProcessor` (`StripePaymentAdapter` 
 Assigning or registering volunteers in the **Events** tab runs through `AssignVolunteerCommand` and `RegisterVolunteerCommand` via `CommandHistory`. Click **Undo** to reverse the last action.
 
 ### Official Documents (Template Method)
-`DocumentTemplate` defines the shared document structure implemented by `DonationReceiptDocument` (**Receipt** button in Donations), `TaxDocument` (**Tax Doc** button in Donations), and `VolunteerCertificateDocument`.
+`DocumentTemplate` defines the shared document structure implemented by `DonationReceiptDocument` (**Receipt** button in Donations), `TaxDocument` (**Tax Doc** button in Donations), and `VolunteerCertificateDocument` (**Log Hours** and **Certificate** buttons in Volunteers).
 
 ### Dashboard and Notifications (Facade)
 `DashboardFacade` and `NotificationFacade` aggregate multi-service queries and notification delivery behind single entry points for their tab controllers.

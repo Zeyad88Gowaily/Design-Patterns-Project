@@ -19,6 +19,7 @@ import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
 
+// Swing tab for events, status changes, registrations, tickets, and undo.
 class EventsPanel extends TabPanel {
     private final EventPanelController controller;
     private final LookupPanelController lookups;
@@ -91,6 +92,7 @@ class EventsPanel extends TabPanel {
         }
     }
 
+    // Show only valid next states from the EventState enum.
     private void changeStatus() {
         int id = selectedId(table, "an event");
         if (id < 0) return;
@@ -112,6 +114,7 @@ class EventsPanel extends TabPanel {
         refresh();
     }
 
+    // Undo the last volunteer assign or register command.
     private void undoLast() {
         String last = controller.getLastAction();
         boolean undone = controller.undoLast();

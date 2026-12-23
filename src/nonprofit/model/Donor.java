@@ -1,5 +1,6 @@
 package nonprofit.model;
 
+// Entity storing donor contact info and preferred receipt channel.
 public class Donor extends Entity {
     private String name;
     private String email;

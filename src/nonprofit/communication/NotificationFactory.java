@@ -1,5 +1,6 @@
 package nonprofit.communication;
 
+// Simple Factory that creates a notification strategy by channel name.
 public class NotificationFactory {
     public static NotificationStrategy create(String type) {
         if ("sms".equalsIgnoreCase(type)) {

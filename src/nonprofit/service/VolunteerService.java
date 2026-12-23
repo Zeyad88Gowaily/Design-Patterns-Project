@@ -6,6 +6,7 @@ import java.util.List;
 import nonprofit.model.Volunteer;
 import nonprofit.repository.DataStore;
 
+// Service for volunteers, skills, availability, hours, and matching.
 public class VolunteerService {
     private DataStore db = DataStore.getInstance();
 
@@ -44,6 +45,19 @@ public class VolunteerService {
         if (volunteer == null) return false;
         volunteer.getAvailability().clear();
         volunteer.getAvailability().addAll(days);
+        return db.volunteers().save(volunteer);
+    }
+
+    // Add positive hours to the volunteer and save.
+    public boolean addHours(int volunteerId, double hours) {
+        if (hours <= 0) {
+            throw new IllegalArgumentException("Hours must be greater than zero.");
+        }
+        Volunteer volunteer = db.volunteers().getById(volunteerId);
+        if (volunteer == null) {
+            return false;
+        }
+        volunteer.addHours(hours);
         return db.volunteers().save(volunteer);
     }
 

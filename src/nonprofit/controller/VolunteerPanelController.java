@@ -5,6 +5,7 @@ import java.util.List;
 import nonprofit.model.Volunteer;
 import nonprofit.service.VolunteerService;
 
+// Controller linking the Volunteers tab to VolunteerService.
 public class VolunteerPanelController {
     private final VolunteerService service;
 
@@ -34,6 +35,10 @@ public class VolunteerPanelController {
 
     public boolean setAvailability(int volunteerId, List<String> days) {
         return service.setAvailability(volunteerId, days);
+    }
+
+    public boolean addHours(int volunteerId, double hours) {
+        return service.addHours(volunteerId, hours);
     }
 
     public List<Volunteer> matchBySkill(String skill) {

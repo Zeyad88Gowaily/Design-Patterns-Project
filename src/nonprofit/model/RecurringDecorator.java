@@ -1,5 +1,6 @@
 package nonprofit.model;
 
+// Decorator that multiplies a donation over recurring months.
 public class RecurringDecorator extends DonationDecorator {
     private int months;
 

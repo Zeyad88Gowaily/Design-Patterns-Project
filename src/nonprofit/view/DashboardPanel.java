@@ -16,6 +16,7 @@ import nonprofit.controller.DashboardPanelController;
 import nonprofit.model.Donation;
 import nonprofit.model.Event;
 
+// Swing tab showing summary cards, latest donations, and events.
 class DashboardPanel extends TabPanel {
     private final DashboardPanelController controller;
     private final JPanel cards = new JPanel(new GridLayout(1, 0, 12, 0));

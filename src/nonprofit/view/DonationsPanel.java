@@ -20,6 +20,7 @@ import nonprofit.model.Donor;
 import nonprofit.template.DonationReceiptDocument;
 import nonprofit.template.TaxDocument;
 
+// Swing tab for donors, donations, payment provider, receipts, and tax docs.
 class DonationsPanel extends TabPanel {
 
     private static final String[] RECEIPT_CHANNELS = {"email", "sms", "social"};
@@ -157,6 +158,7 @@ class DonationsPanel extends TabPanel {
         }
     }
 
+    // Generate and display a receipt using Template Method.
     private void showReceipt() {
         int id = selectedId(donationTable, "a donation");
         if (id < 0) return;
@@ -169,6 +171,7 @@ class DonationsPanel extends TabPanel {
         showError("Donation not found.");
     }
 
+    // Build a tax statement for the selected donor.
     private void showTaxDocument() {
         int id = selectedId(donorTable, "a donor");
         if (id < 0) return;

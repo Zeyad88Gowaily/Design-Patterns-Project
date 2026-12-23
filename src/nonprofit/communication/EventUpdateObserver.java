@@ -9,6 +9,7 @@ import nonprofit.model.Volunteer;
 import nonprofit.observer.Observer;
 import nonprofit.repository.DataStore;
 
+// Observer that notifies volunteers when an event is created or updated.
 public class EventUpdateObserver implements Observer {
     private final Notifier notifier = new Notifier(NotificationFactory.create("email"));
     private final List<String> sent = new ArrayList<String>();

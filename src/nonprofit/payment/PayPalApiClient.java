@@ -5,6 +5,7 @@ import java.util.UUID;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+// Offline stand-in mimicking PayPal's nested JSON Orders API.
 public class PayPalApiClient {
     public JsonObject createOrder(String total, String currency) {
         JsonObject capture = new JsonObject();
@@ -44,6 +45,7 @@ public class PayPalApiClient {
     }
 
     private static String shortId() {
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+        String raw = UUID.randomUUID().toString().replace("-", "");
+        return raw.substring(0, 12).toUpperCase();
     }
 }

@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import com.google.gson.JsonObject;
 
+// Offline stand-in mimicking Stripe's cents-based payment API.
 public class StripeApiClient {
     public JsonObject createPaymentIntent(long cents, String currency) {
         if (cents <= 0) {
@@ -32,6 +33,7 @@ public class StripeApiClient {
     }
 
     private static String shortId() {
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        String raw = UUID.randomUUID().toString().replace("-", "");
+        return raw.substring(0, 14);
     }
 }

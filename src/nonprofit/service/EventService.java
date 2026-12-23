@@ -13,6 +13,7 @@ import nonprofit.observer.Observer;
 import nonprofit.observer.Subject;
 import nonprofit.repository.DataStore;
 
+// Service for events, state checks, assignments, registrations, and tickets.
 public class EventService implements Subject {
     private DataStore db = DataStore.getInstance();
     private final List<Observer> observers = new ArrayList<Observer>();
@@ -65,6 +66,7 @@ public class EventService implements Subject {
         return saveDetails(event);
     }
 
+    // Validate the lifecycle transition before saving.
     public boolean changeStatus(int id, EventState next) {
         Event event = getById(id);
         if (event == null) return false;
@@ -110,6 +112,7 @@ public class EventService implements Subject {
         return suggestions;
     }
 
+    // Only OPEN events allow registration and ticketing.
     private Event openEvent(int id) {
         Event event = getById(id);
         if (event != null && !event.getState().allowsRegistration()) {

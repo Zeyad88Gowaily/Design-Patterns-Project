@@ -20,6 +20,7 @@ import nonprofit.view.AuthenticationDialog;
 import nonprofit.view.ControlPanelView;
 import nonprofit.view.Theme;
 
+// App entry point: configures Supabase, login, patterns, and Swing UI.
 public class Main {
     public static void main(String[] args) {
         if (java.awt.GraphicsEnvironment.isHeadless()) {
@@ -43,6 +44,7 @@ public class Main {
         startAuthenticatedSession(authService, client);
     }
 
+    // Pick PayPal when PAYMENT_PROVIDER=paypal, otherwise default to Stripe.
     private static PaymentProcessor choosePaymentProcessor() {
         String provider = System.getenv("PAYMENT_PROVIDER");
         if ("paypal".equalsIgnoreCase(provider)) {

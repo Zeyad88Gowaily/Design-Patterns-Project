@@ -5,6 +5,7 @@ import java.util.List;
 import nonprofit.model.LookupItem;
 import nonprofit.service.LookupOperations;
 
+// Controller linking the Lookups tab to LookupOperations (via proxy).
 public class LookupPanelController {
     private final LookupOperations service;
 

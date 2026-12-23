@@ -1,5 +1,6 @@
 package nonprofit.model;
 
+// Base class giving every domain model an integer ID.
 public abstract class Entity {
     protected int id;
 

@@ -16,6 +16,7 @@ import nonprofit.controller.LookupPanelController;
 import nonprofit.model.LookupItem;
 import nonprofit.repository.SupabaseException;
 
+// Base Swing panel with shared table, form, button, and error helpers.
 abstract class TabPanel extends JPanel {
 
     protected TabPanel() {

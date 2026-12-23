@@ -3,6 +3,7 @@ package nonprofit.model;
 import java.util.ArrayList;
 import java.util.List;
 
+// Entity representing an event, its state, skills, and volunteers.
 public class Event extends Entity {
     private String name;
     private String date;

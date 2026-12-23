@@ -1,9 +1,13 @@
 package nonprofit.command;
 
+import java.util.List;
+
 import nonprofit.model.Event;
+import nonprofit.model.Volunteer;
 import nonprofit.repository.DataStore;
 import nonprofit.service.EventService;
 
+// Command that assigns a volunteer to an event and can undo it.
 public class AssignVolunteerCommand implements Command {
     private final EventService service;
     private final int eventId;
@@ -21,13 +25,25 @@ public class AssignVolunteerCommand implements Command {
     }
 
     @Override
+    // Remove the assigned volunteer and save the updated event.
     public boolean undo() {
         Event event = service.getById(eventId);
         if (event == null) {
             return false;
         }
-        boolean removed = event.getVolunteers().removeIf(voulnteer -> voulnteer.getId() == volunteerId);
-        return removed && DataStore.getInstance().events().save(event);
+        List<Volunteer> volunteers = event.getVolunteers();
+        boolean removed = false;
+        for (int i = 0; i < volunteers.size(); i++) {
+            if (volunteers.get(i).getId() == volunteerId) {
+                volunteers.remove(i);
+                removed = true;
+                break;
+            }
+        }
+        if (!removed) {
+            return false;
+        }
+        return DataStore.getInstance().events().save(event);
     }
 
     @Override

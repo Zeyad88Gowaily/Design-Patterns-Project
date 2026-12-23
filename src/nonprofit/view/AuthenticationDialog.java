@@ -18,6 +18,7 @@ import javax.swing.JTextField;
 import nonprofit.repository.SupabaseException;
 import nonprofit.service.SupabaseAuthService;
 
+// Swing modal dialog for signing in or creating an account.
 public final class AuthenticationDialog {
     private AuthenticationDialog() {
     }

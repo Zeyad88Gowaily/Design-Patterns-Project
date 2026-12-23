@@ -3,6 +3,7 @@ package nonprofit.model;
 import java.util.ArrayList;
 import java.util.List;
 
+// Entity storing volunteer contact info, skills, availability, and hours.
 public class Volunteer extends Entity {
     private String name;
     private String email;

@@ -14,6 +14,7 @@ import javax.swing.JTextField;
 
 import nonprofit.controller.NotificationPanelController;
 
+// Swing tab for sending messages through a chosen channel.
 class NotificationsPanel extends TabPanel {
     private final NotificationPanelController controller;
     private final JComboBox<String> audience = new JComboBox<>(NotificationPanelController.AUDIENCES);

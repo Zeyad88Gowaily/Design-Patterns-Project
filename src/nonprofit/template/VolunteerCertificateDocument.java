@@ -2,6 +2,7 @@ package nonprofit.template;
 
 import nonprofit.model.Volunteer;
 
+// Template subclass building a volunteer hours certificate.
 public class VolunteerCertificateDocument extends DocumentTemplate {
     private final Volunteer volunteer;
 

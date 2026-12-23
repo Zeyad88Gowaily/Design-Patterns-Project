@@ -9,6 +9,7 @@ import nonprofit.payment.PayPalPaymentAdapter;
 import nonprofit.payment.StripePaymentAdapter;
 import nonprofit.service.DonationService;
 
+// Controller linking the Donations tab to DonationService.
 public class DonationPanelController {
     private final DonationService service;
 

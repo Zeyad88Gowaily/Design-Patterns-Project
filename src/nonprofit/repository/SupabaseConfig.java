@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// Loads Supabase URL and anon key from environment or .env file.
 public class SupabaseConfig {
     private final String url;
     private final String apiKey;

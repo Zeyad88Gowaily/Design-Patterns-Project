@@ -4,6 +4,7 @@ import java.util.List;
 
 import nonprofit.model.Entity;
 
+// Generic CRUD repository interface for domain entities.
 public interface Repository<T extends Entity> {
     T add(T item);
 

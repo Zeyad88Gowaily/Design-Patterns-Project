@@ -2,6 +2,7 @@ package nonprofit.template;
 
 import nonprofit.model.Donation;
 
+// Template subclass building a single donation receipt.
 public class DonationReceiptDocument extends DocumentTemplate {
     private final Donation donation;
 

@@ -10,6 +10,7 @@ import nonprofit.payment.PaymentProcessor;
 import nonprofit.payment.StripePaymentAdapter;
 import nonprofit.repository.DataStore;
 
+// Service for donors, donations, decorators, observers, and online payments.
 public class DonationService implements Subject {
     private DataStore db = DataStore.getInstance();
     private final List<Observer> observers = new ArrayList<Observer>();
@@ -83,6 +84,7 @@ public class DonationService implements Subject {
         return donate(donor, type, amount, detail, false, false, 0);
     }
 
+    // Charge online donations first, save with reference, and refund if save fails.
     public Donation donate(Donor donor, String type, double amount, String detail,
                            boolean giftAid, boolean matching, int recurringMonths) {
         if (amount <= 0 || !Double.isFinite(amount)) {
@@ -119,7 +121,7 @@ public class DonationService implements Subject {
     }
 
     public List<String> getDonationTypes() {
-        List<String> types = new java.util.ArrayList<String>();
+        List<String> types = new ArrayList<String>();
         for (LookupItem item : db.lookups().getAll()) {
             if ("DONATION_TYPE".equals(item.getCategory())) types.add(item.getName());
         }
@@ -132,6 +134,7 @@ public class DonationService implements Subject {
 
     public boolean deleteDonation(int id) { return db.donations().remove(id); }
 
+    // Wrap the donation with selected add-ons and save the final amount.
     public DonationInfo applyDecorators(Donation donation, boolean giftAid,
                                         boolean matching, int recurringMonths) {
         DonationInfo info = donation;
