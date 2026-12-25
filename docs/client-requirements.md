@@ -10,9 +10,9 @@ Each one is traced to the class or pattern that implements it.
 | R1 | Donors get an automatic receipt after each donation | High | `DonationReceiptObserver` (Observer) |
 | R2 | Gift Aid (+25%) for UK donors | Medium | `GiftAidDecorator` (Decorator) |
 | R3 | Corporate matching fund (amount doubled) | Medium | `MatchingFundDecorator` (Decorator) |
-| R4 | Recurring monthly donations | High | `RecurringDecorator` (Decorator) |
-| R5 | Donation types can be changed without code changes | Medium | `DonationFactory` (Simple Factory) + `DONATION_TYPE` lookup |
-| R6 | Year-end tax document | Low | `TaxDocument`, `DocumentTemplate` (Template Method) — **Tax Doc** button in Donations tab |
+| R4 | Recurring monthly donations | High | `RecurringDecorator` calculates the full pledge as amount × months. It does not schedule charges. |
+| R5 | Donation types can be changed without code changes | Medium | Admins edit the `DONATION_TYPE` list. `DonationFactory` treats types other than Check and In-Kind as online. |
+| R6 | Year-end tax document | Low | **Tax Doc** uses `TaxDocument` to list and total donations for one donor and calendar year. |
 
 ## Volunteers and events
 
@@ -29,7 +29,7 @@ Each one is traced to the class or pattern that implements it.
 
 | # | Requirement | Priority | Implemented by |
 |---|---|---|---|
-| R13 | Several notification channels (email, SMS, social media) | High | `NotificationStrategy` and its three implementations (Strategy) |
+| R13 | Several notification channels (email, SMS, social media) | High | Three `NotificationStrategy` implementations simulate delivery. |
 | R14 | The user chooses the channel | Medium | Notifications tab, donor receipt channel |
 | R15 | Record what help each beneficiary needs | High | `Beneficiary.need`, `NEED_TYPE` lookup |
 | R16 | Manage skills, event types, donation types and need types | Medium | `LookupService` + `AdminLookupProxy` (Proxy — admin-only writes) |
@@ -41,7 +41,13 @@ Each one is traced to the class or pattern that implements it.
 | Feature | Pattern | Implemented by |
 |---|---|---|
 | Event lifecycle & check-in enforcement | State | `EventState` |
-| Online payment processing (Stripe & PayPal) | Adapter | `PaymentProcessor`, `StripePaymentAdapter`, `PayPalPaymentAdapter`, `StripeApiClient`, `PayPalApiClient` |
-| Undo volunteer assignment and registration | Command | `Command`, `CommandHistory`, `AssignVolunteerCommand`, `RegisterVolunteerCommand` |
-| Simplified dashboard & notification orchestration | Facade | `DashboardFacade`, `NotificationFacade` |
+| Simulated Stripe and PayPal payments | Adapter | `PaymentProcessor`, `StripePaymentAdapter`, `PayPalPaymentAdapter`, `StripeApiClient`, `PayPalApiClient` |
+| Undo and redo volunteer assignments and registrations | Command | `CommandHistory`, `AssignVolunteerCommand`, `RegisterVolunteerCommand`. An issued ticket blocks undoing its registration. |
+| Staff and admin dashboards and notifications | Facade | `DashboardFacade`, `NotificationFacade` |
 | Donation receipt document generation | Template Method | `DonationReceiptDocument`, `DocumentTemplate` |
+
+## Roles and access
+
+- **Staff** is the default role. Staff see active events, required skills and assigned volunteers. They can read lookup tables.
+- **Admins** also see recent donations and all events. Only admins can change lookup entries or delete events and donations.
+- In **Users**, admins can search for other accounts and change their roles. `UsersPanel` and `SupabaseAuthService` use Supabase functions that check the current role and block self-changes. The affected user signs in again to refresh the menus.
