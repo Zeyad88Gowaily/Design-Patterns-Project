@@ -1,6 +1,7 @@
 package nonprofit.facade;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,9 @@ public class DashboardFacade {
     }
 
     public List<Donation> getRecentDonations(int limit) {
-        List<Donation> all = donations.getDonations();
+        List<Donation> all = new ArrayList<>(donations.getDonations());
+        all.sort(Comparator.comparing(Donation::getDate, Comparator.nullsFirst(Comparator.naturalOrder()))
+                .thenComparingInt(Donation::getId));
         List<Donation> recent = new ArrayList<Donation>();
         for (int index = all.size() - 1; index >= 0 && recent.size() < limit; index--) {
             recent.add(all.get(index));

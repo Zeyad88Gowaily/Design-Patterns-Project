@@ -1,7 +1,6 @@
 package nonprofit.command;
 
 import nonprofit.model.Registration;
-import nonprofit.repository.DataStore;
 import nonprofit.service.EventService;
 
 // Command that registers a volunteer for an event and can undo it.
@@ -20,20 +19,16 @@ public class RegisterVolunteerCommand implements Command {
 
     @Override
     public boolean execute() {
-        createdRegistration = service.register(eventId, volunteerId);
-        if (createdRegistration == null) {
-            return false;
-        }
-        createdRegistrationId = createdRegistration.getId();
+        Registration saved = service.register(eventId, volunteerId);
+        if (saved == null) return false;
+        createdRegistration = saved;
+        createdRegistrationId = saved.getId();
         return true;
     }
 
     @Override
     public boolean undo() {
-        if (createdRegistrationId <= 0) {
-            return false;
-        }
-        return DataStore.getInstance().registrations().remove(createdRegistrationId);
+        return service.undoRegistration(createdRegistrationId, eventId, volunteerId);
     }
 
     @Override

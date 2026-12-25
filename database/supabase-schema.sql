@@ -51,6 +51,25 @@ create table if not exists public.tickets (
     constraint tickets_event_volunteer_unique unique (event_id, volunteer_id)
 );
 
+-- Protect new writes immediately, even on installations with older unmatched tickets.
+do $$
+begin
+    if not exists (select 1 from pg_constraint
+                   where conrelid = 'public.tickets'::regclass and conname = 'tickets_registration_fk') then
+        alter table public.tickets add constraint tickets_registration_fk
+            foreign key (event_id, volunteer_id)
+            references public.registrations (event_id, volunteer_id) on delete no action
+            not valid;
+    end if;
+    if exists (select 1 from public.tickets t left join public.registrations r
+               using (event_id, volunteer_id) where r.id is null) then
+        raise warning 'Unmatched tickets exist. Review them before validating tickets_registration_fk.';
+    else
+        alter table public.tickets validate constraint tickets_registration_fk;
+    end if;
+end
+$$;
+
 -- Rules the application also checks, enforced here as well.
 create unique index if not exists event_volunteers_unique
     on public.event_volunteers (event_id, volunteer_id);
@@ -58,6 +77,54 @@ create unique index if not exists tickets_number_unique
     on public.tickets ((data->>'ticketNumber'));
 create unique index if not exists lookups_name_category_unique
     on public.lookups (lower(data->>'name'), (data->>'category'));
+
+-- Read the current role so a demoted user's old token cannot grant admin access.
+create schema if not exists private;
+create or replace function private.missionos_is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+    select exists (
+        select 1 from auth.users u
+        where u.id = auth.uid() and u.deleted_at is null
+          and u.raw_app_meta_data ->> 'role' = 'admin'
+    );
+$$;
+
+create or replace function public.missionos_list_users()
+returns table (id uuid, email text, is_admin boolean)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    if not private.missionos_is_admin() then
+        raise exception 'Only admins can manage users.' using errcode = '42501';
+    end if;
+    return query
+        select u.id, u.email::text, coalesce(u.raw_app_meta_data ->> 'role' = 'admin', false)
+        from auth.users u
+        where u.deleted_at is null and u.email is not null
+        order by u.email;
+end
+$$;
+
+create or replace function public.missionos_set_admin(target_id uuid, make_admin boolean)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+    -- Serialize role changes so two admins cannot demote each other simultaneously.
+    perform pg_advisory_xact_lock(hashtext('missionos_set_admin'));
+    if not private.missionos_is_admin() or target_id = auth.uid() then
+        raise exception 'Only admins can change other users'' roles.' using errcode = '42501';
+    end if;
+    if make_admin is null then raise exception 'Choose Admin or Staff.'; end if;
+    update auth.users
+    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+        || jsonb_build_object('role', case when make_admin then 'admin' else 'staff' end)
+    where id = target_id and deleted_at is null and email is not null;
+    if not found then raise exception 'Account not found. Refresh the user list.'; end if;
+end
+$$;
+
+revoke execute on function private.missionos_is_admin(), public.missionos_list_users(),
+    public.missionos_set_admin(uuid, boolean) from public, anon;
+grant execute on function private.missionos_is_admin(), public.missionos_list_users(),
+    public.missionos_set_admin(uuid, boolean) to authenticated;
 
 do $$
 declare
@@ -79,10 +146,24 @@ begin
             'drop policy if exists authenticated_full_access on public.%I',
             table_name
         );
-        execute format(
-            'create policy authenticated_full_access on public.%I for all to authenticated using (true) with check (true)',
-            table_name
-        );
+        if table_name in ('donations', 'events') then
+            execute format('drop policy if exists staff_read on public.%I', table_name);
+            execute format('drop policy if exists staff_insert on public.%I', table_name);
+            execute format('drop policy if exists staff_update on public.%I', table_name);
+            execute format('drop policy if exists admin_delete on public.%I', table_name);
+            execute format('create policy staff_read on public.%I for select to authenticated using (true)', table_name);
+            execute format('create policy staff_insert on public.%I for insert to authenticated with check (true)', table_name);
+            execute format('create policy staff_update on public.%I for update to authenticated using (true) with check (true)', table_name);
+            execute format($policy$
+                create policy admin_delete on public.%I for delete to authenticated
+                using ((select private.missionos_is_admin()))
+            $policy$, table_name);
+        else
+            execute format(
+                'create policy authenticated_full_access on public.%I for all to authenticated using (true) with check (true)',
+                table_name
+            );
+        end if;
     end loop;
 end
 $$;
@@ -116,7 +197,7 @@ drop policy if exists lookup_read on public.lookups;
 drop policy if exists lookup_admin on public.lookups;
 create policy lookup_read on public.lookups for select to authenticated using (true);
 create policy lookup_admin on public.lookups for all to authenticated
-    using ((select auth.jwt()) -> 'app_metadata' ->> 'role' = 'admin');
+    using ((select private.missionos_is_admin()));
 
 grant select, insert, update, delete on
     public.donors,

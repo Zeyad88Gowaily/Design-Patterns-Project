@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -15,24 +16,30 @@ import javax.swing.table.DefaultTableModel;
 import nonprofit.controller.DashboardPanelController;
 import nonprofit.model.Donation;
 import nonprofit.model.Event;
+import nonprofit.model.Volunteer;
 
-// Swing tab showing summary cards, latest donations, and events.
+// Shared dashboard with a financial overview or active volunteer assignments.
 class DashboardPanel extends TabPanel {
     private final DashboardPanelController controller;
+    private final boolean adminView;
     private final JPanel cards = new JPanel(new GridLayout(1, 0, 12, 0));
     private final DefaultTableModel donationModel = newModel("Type", "Amount", "Donor", "Date");
     private final DefaultTableModel eventModel = newModel("Name", "Date", "Location", "Status");
 
-    DashboardPanel(DashboardPanelController controller) {
+    DashboardPanel(DashboardPanelController controller, boolean adminView) {
         this.controller = controller;
+        this.adminView = adminView;
 
-        JPanel lists = new JPanel(new GridLayout(1, 2, 12, 0));
-        lists.add(titled("Latest donations", Ui.table(donationModel)));
-        lists.add(titled("Events", Ui.table(eventModel)));
-
+        JPanel lists = new JPanel(new GridLayout(1, 0, 12, 0));
+        if (adminView) {
+            lists.add(titled("Latest donations", Ui.table(donationModel)));
+        } else {
+            eventModel.addColumn("Required skills");
+            eventModel.addColumn("Assigned volunteers");
+        }
+        lists.add(titled(adminView ? "Events" : "Active events and assignments", Ui.table(eventModel)));
         add(cards, BorderLayout.NORTH);
         add(lists, BorderLayout.CENTER);
-        refresh();
     }
 
     private static JPanel titled(String title, JTable table) {
@@ -73,15 +80,25 @@ class DashboardPanel extends TabPanel {
         cards.revalidate();
         cards.repaint();
 
-        donationModel.setRowCount(0);
-        for (Donation donation : controller.getRecentDonations(8)) {
-            donationModel.addRow(new Object[]{donation.getType(), donation.getAmount(),
-                    donation.getDonor().getName(), donation.getDate()});
+        if (adminView) {
+            donationModel.setRowCount(0);
+            for (Donation donation : controller.getRecentDonations(8)) {
+                donationModel.addRow(new Object[]{donation.getType(), donation.getAmount(),
+                        donation.getDonor().getName(), donation.getDate()});
+            }
         }
         eventModel.setRowCount(0);
         for (Event event : controller.getEvents()) {
-            eventModel.addRow(new Object[]{event.getName(), event.getDate(),
-                    event.getLocation(), event.getStatus()});
+            if (adminView) {
+                eventModel.addRow(new Object[]{event.getName(), event.getDate(),
+                        event.getLocation(), event.getStatus()});
+            } else if (!event.getState().nextStates().isEmpty()) {
+                String names = event.getVolunteers().stream().map(Volunteer::getName)
+                        .collect(Collectors.joining(", "));
+                eventModel.addRow(new Object[]{event.getName(), event.getDate(), event.getLocation(),
+                        event.getStatus(), String.join(", ", event.getRequiredSkills()),
+                        names.isEmpty() ? "Unassigned" : names});
+            }
         }
     }
 }

@@ -19,11 +19,12 @@ import nonprofit.controller.EventPanelController;
 import nonprofit.controller.LookupPanelController;
 import nonprofit.controller.NotificationPanelController;
 import nonprofit.controller.VolunteerPanelController;
+import nonprofit.service.SupabaseAuthService;
 
 // Main Swing window hosting all tabs, theme toggle, and sign-out.
 public class ControlPanelView extends JFrame {
 
-    public ControlPanelView(DashboardPanelController dashboard,
+    public ControlPanelView(SupabaseAuthService auth, DashboardPanelController dashboard,
                             DonationPanelController donations,
                             VolunteerPanelController volunteers,
                             EventPanelController events,
@@ -37,14 +38,17 @@ public class ControlPanelView extends JFrame {
         setMinimumSize(new java.awt.Dimension(900, 560));
         setLocationRelativeTo(null);
 
+        SupabaseAuthService.Account user = auth.currentUser();
+        boolean admin = user.admin;
         JTabbedPane tabs = new JTabbedPane();
-        tabs.addTab("Dashboard", new DashboardPanel(dashboard));
-        tabs.addTab("Donations", new DonationsPanel(donations));
+        addDashboards(tabs, dashboard, admin);
+        tabs.addTab("Donations", new DonationsPanel(donations, admin));
         tabs.addTab("Volunteers", new VolunteersPanel(volunteers));
-        tabs.addTab("Events", new EventsPanel(events, lookups));
+        tabs.addTab("Events", new EventsPanel(events, lookups, admin));
         tabs.addTab("Beneficiaries", new BeneficiariesPanel(beneficiaries, lookups));
         tabs.addTab("Notifications", new NotificationsPanel(notifications));
-        tabs.addTab("Lookup Tables", new LookupPanel(lookups));
+        tabs.addTab("Lookup Tables", new LookupPanel(lookups, admin));
+        if (admin) tabs.addTab("Users", new UsersPanel(auth));
 
         tabs.addChangeListener(e -> {
             Component selected = tabs.getSelectedComponent();
@@ -54,16 +58,28 @@ public class ControlPanelView extends JFrame {
         });
 
         JPanel content = new JPanel(new BorderLayout());
-        content.add(header(logoutAction), BorderLayout.NORTH);
+        content.add(header(user, logoutAction), BorderLayout.NORTH);
         content.add(tabs, BorderLayout.CENTER);
         add(content);
     }
 
-    private JPanel header(Runnable logoutAction) {
+    static void addDashboards(JTabbedPane tabs, DashboardPanelController dashboard, boolean admin) {
+        DashboardPanel staff = new DashboardPanel(dashboard, false);
+        if (admin) {
+            DashboardPanel overview = new DashboardPanel(dashboard, true);
+            tabs.addTab("Admin Dashboard", overview);
+            overview.refresh();
+        } else {
+            staff.refresh();
+        }
+        tabs.addTab("Staff Dashboard", staff);
+    }
+
+    private JPanel header(SupabaseAuthService.Account user, Runnable logoutAction) {
         JLabel title = new JLabel("MissionOS");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
         title.setForeground(javax.swing.UIManager.getColor("Component.accentColor"));
-        JLabel subtitle = new JLabel("Non-profit management");
+        JLabel subtitle = new JLabel((user.admin ? "Admin" : "Staff") + "  ·  " + user.email);
 
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         left.setOpaque(false);

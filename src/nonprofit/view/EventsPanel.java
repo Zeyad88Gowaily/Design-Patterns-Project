@@ -19,7 +19,7 @@ import nonprofit.model.Registration;
 import nonprofit.model.Ticket;
 import nonprofit.model.Volunteer;
 
-// Swing tab for events, status changes, registrations, tickets, and undo.
+// Swing tab for events, status changes, registrations, tickets, and undo/redo.
 class EventsPanel extends TabPanel {
     private final EventPanelController controller;
     private final LookupPanelController lookups;
@@ -27,27 +27,30 @@ class EventsPanel extends TabPanel {
             "ID", "Name", "Type", "Date", "Location", "Status", "Volunteers", "Required Skills");
     private final JTable table = Ui.table(model);
 
-    EventsPanel(EventPanelController controller, LookupPanelController lookups) {
+    EventsPanel(EventPanelController controller, LookupPanelController lookups, boolean admin) {
         this.controller = controller;
         this.lookups = lookups;
         add(Ui.searchable(table), BorderLayout.CENTER);
 
-        JPanel buttons = new JPanel(new GridLayout(2, 1, 5, 5));
-        buttons.add(buttonRow(
+        JPanel buttons = new JPanel(new GridLayout(3, 1, 5, 0));
+        JPanel eventActions = buttonRow(
                 primaryButton("Create", this::createEvent),
                 button("Edit", this::editEvent),
-                button("Delete", this::deleteEvent),
+                button("Status", this::changeStatus));
+        if (admin) eventActions.add(button("Delete", this::deleteEvent));
+        eventActions.add(button("Refresh", this::refresh));
+        buttons.add(eventActions);
+        buttons.add(buttonRow(
                 button("Assign Volunteer", this::assignVolunteer),
                 button("Suggest Volunteers", this::suggestVolunteers),
-                button("Refresh", this::refresh)));
+                button("Undo", this::undoLast),
+                button("Redo", this::redoLast)));
         buttons.add(buttonRow(
-                button("Status", this::changeStatus),
                 button("Register", this::register),
                 button("Issue Ticket", this::issueTicket),
                 button("Mark Attendance", this::markAttendance),
                 button("List Registrations", this::listRegistrations),
-                button("List Tickets", this::listTickets),
-                button("Undo", this::undoLast)));
+                button("List Tickets", this::listTickets)));
         add(buttons, BorderLayout.SOUTH);
         refresh();
     }
@@ -114,22 +117,26 @@ class EventsPanel extends TabPanel {
         refresh();
     }
 
-    // Undo the last volunteer assign or register command.
     private void undoLast() {
-        String last = controller.getLastAction();
-        boolean undone = controller.undoLast();
-        if (undone) {
-            showInfo("Undone: " + last);
-        } else {
-            showInfo("Nothing to undo.");
-        }
+        String action = controller.getLastAction();
+        if (action.isEmpty()) showInfo("Nothing to undo.");
+        else if (controller.undoLast()) showInfo("Undone: " + action);
+        else showError("Could not undo " + action + ". The record may have changed.");
+        refresh();
+    }
+
+    private void redoLast() {
+        String action = controller.getRedoAction();
+        if (action.isEmpty()) showInfo("Nothing to redo.");
+        else if (controller.redoLast()) showInfo("Redone: " + action);
+        else showError("Could not redo " + action + ". The record may have changed.");
         refresh();
     }
 
     private void deleteEvent() {
         int id = selectedId(table, "an event");
         if (id >= 0 && confirmDelete("event #" + id)) {
-            controller.delete(id);
+            if (!controller.delete(id)) showError("Event was not deleted. Check access or refresh.");
             refresh();
         }
     }

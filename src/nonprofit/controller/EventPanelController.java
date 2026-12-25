@@ -62,6 +62,14 @@ public class EventPanelController {
         return history.undoLast();
     }
 
+    public boolean redoLast() {
+        return history.redoLast();
+    }
+
+    public String getRedoAction() {
+        return history.getRedoDescription();
+    }
+
     public String getLastAction() {
         return history.getLastDescription();
     }

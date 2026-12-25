@@ -85,6 +85,11 @@ public class SupabaseRestClient {
         request("POST", baseUrl + "/auth/v1/logout", new JsonObject(), null, true);
     }
 
+    public JsonElement rpc(String function, JsonObject arguments) {
+        validateTable(function);
+        return request("POST", baseUrl + "/rest/v1/rpc/" + function, arguments, null, true);
+    }
+
     public boolean hasAccessToken() {
         return accessToken != null && !accessToken.trim().isEmpty();
     }

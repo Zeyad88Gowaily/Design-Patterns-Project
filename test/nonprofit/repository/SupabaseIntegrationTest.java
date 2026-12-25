@@ -18,25 +18,54 @@ import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.Test;
 
+import nonprofit.facade.DashboardFacade;
+import nonprofit.model.Donation;
 import nonprofit.model.Donor;
+import nonprofit.model.Registration;
 import nonprofit.model.EventState;
 import nonprofit.repository.DonationRepository;
 import nonprofit.repository.EventRepository;
+import nonprofit.payment.StripePaymentAdapter;
+import nonprofit.service.DonationService;
 import nonprofit.service.EventService;
 import nonprofit.service.SupabaseAuthService;
 import nonprofit.controller.EventPanelController;
 
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SupabaseIntegrationTest {
     private HttpServer server;
 
+    // DataStore retains one client, so all service tests share the same local endpoint.
+    @BeforeAll
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.start();
+        SupabaseRestClient client = newClient();
+        client.setAccessToken("test-access-token");
+        DataStore.configure(client);
+    }
+
+    private com.sun.net.httpserver.HttpContext context;
+
+    private void respondWith(com.sun.net.httpserver.HttpHandler handler) {
+        context = server.createContext("/", handler);
+    }
+
     @AfterEach
+    void clearHandler() {
+        if (context != null) server.removeContext(context);
+        context = null;
+    }
+
+    @AfterAll
     void stopServer() {
-        if (server != null) {
-            server.stop(0);
-        }
+        server.stop(0);
     }
 
     @Test
@@ -58,7 +87,7 @@ class SupabaseIntegrationTest {
     void refreshesExpiredAccessTokenAndRetriesTheDataRequest() throws Exception {
         List<String> dataAuthorization = new ArrayList<String>();
         List<String> refreshBodies = new ArrayList<String>();
-        startServer(exchange -> {
+        respondWith(exchange -> {
             String path = exchange.getRequestURI().getPath();
             if ("/auth/v1/token".equals(path)) {
                 String body = readBody(exchange);
@@ -97,7 +126,7 @@ class SupabaseIntegrationTest {
 
     @Test
     void signsUpAndRetainsTheReturnedSessionTokens() throws Exception {
-        startServer(exchange -> {
+        respondWith(exchange -> {
             assertEquals("test-api-key", exchange.getRequestHeaders().getFirst("apikey"));
             assertTrue(readBody(exchange).contains("\"email\":\"new@example.org\""));
             respond(exchange, 200,
@@ -116,7 +145,7 @@ class SupabaseIntegrationTest {
     @Test
     void onlyAppMetadataCanGrantAdminAccess() throws Exception {
         AtomicReference<String> user = new AtomicReference<>("{\"app_metadata\":{\"role\":\"admin\"}}");
-        startServer(exchange -> respond(exchange, 200,
+        respondWith(exchange -> respond(exchange, 200,
                 "{\"access_token\":\"test-token\",\"user\":" + user.get() + "}"));
         SupabaseAuthService auth = new SupabaseAuthService(newClient());
 
@@ -128,9 +157,58 @@ class SupabaseIntegrationTest {
     }
 
     @Test
+    void staffCannotListUsersOrGrantAdminEvenWithUserMetadata() {
+        List<String> requests = new ArrayList<>();
+        respondWith(exchange -> {
+            requests.add(exchange.getRequestURI().getPath());
+            respond(exchange, 200, "{\"access_token\":\"token\",\"user\":{\"user_metadata\":{\"role\":\"admin\"}}}");
+        });
+        SupabaseAuthService auth = new SupabaseAuthService(newClient());
+        auth.signIn("staff@example.org", "test");
+        assertFalse(auth.currentUser().admin);
+        assertThrows(SecurityException.class, auth::listUsers);
+        assertThrows(SecurityException.class, () -> auth.setAdmin("other", true));
+        assertEquals(List.of("/auth/v1/token"), requests);
+    }
+
+    @Test
+    void adminManagesOtherAccountsWithTheSignedInSession() {
+        List<String> calls = new ArrayList<>();
+        respondWith(exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            if (path.equals("/auth/v1/token")) {
+                respond(exchange, 200, "{\"access_token\":\"token\",\"user\":{\"id\":\"self\","
+                        + "\"email\":\"admin@example.org\",\"app_metadata\":{\"role\":\"admin\"}}}");
+                return;
+            }
+            calls.add(exchange.getRequestHeaders().getFirst("Authorization") + " " + path + " " + readBody(exchange));
+            if (path.endsWith("/missionos_list_users")) {
+                respond(exchange, 200, "[{\"id\":\"other\",\"email\":\"staff@example.org\",\"is_admin\":false}]");
+            } else {
+                respond(exchange, 200, "");
+            }
+        });
+        SupabaseAuthService auth = new SupabaseAuthService(newClient());
+        auth.signIn("Admin@example.org", "test");
+        assertEquals("admin@example.org", auth.currentUser().email);
+        assertThrows(SecurityException.class, () -> auth.setAdmin("self", false));
+        SupabaseAuthService.Account other = auth.listUsers().get(0);
+        assertEquals("staff@example.org", other.email);
+        assertFalse(other.admin);
+        auth.setAdmin(other.id, true);
+        auth.setAdmin(other.id, false);
+        assertEquals(List.of(
+                "Bearer token /rest/v1/rpc/missionos_list_users {}",
+                "Bearer token /rest/v1/rpc/missionos_set_admin {\"target_id\":\"other\",\"make_admin\":true}",
+                "Bearer token /rest/v1/rpc/missionos_set_admin {\"target_id\":\"other\",\"make_admin\":false}"), calls);
+        auth.signOut();
+        assertThrows(IllegalStateException.class, auth::listUsers);
+    }
+
+    @Test
     void repositoryPersistsAndReloadsEntitiesThroughPostgrest() throws Exception {
         AtomicReference<JsonObject> storedRow = new AtomicReference<JsonObject>();
-        startServer(exchange -> {
+        respondWith(exchange -> {
             String method = exchange.getRequestMethod();
             if ("POST".equals(method)) {
                 JsonObject body = JsonParser.parseString(readBody(exchange)).getAsJsonObject();
@@ -173,7 +251,7 @@ class SupabaseIntegrationTest {
 
     @Test
     void donationRepositoryResolvesTheCurrentDonorByForeignKey() throws Exception {
-        startServer(exchange -> {
+        respondWith(exchange -> {
             if (exchange.getRequestURI().getPath().endsWith("/donations")) {
                 respond(exchange, 200, "[{\"id\":22,\"donor_id\":7,\"data\":"
                         + "{\"entityKind\":\"inKind\",\"amount\":25.0,\"date\":\"2026-11-02\","
@@ -199,7 +277,7 @@ class SupabaseIntegrationTest {
 
     @Test
     void eventRepositoryHydratesVolunteerAssignmentsFromJoinRows() throws Exception {
-        startServer(exchange -> {
+        respondWith(exchange -> {
             String path = exchange.getRequestURI().getPath();
             if (path.endsWith("/events")) {
                 respond(exchange, 200, "[{\"id\":5,\"data\":"
@@ -231,7 +309,7 @@ class SupabaseIntegrationTest {
     void swingEventControllerPersistsDetailsAndEnforcesLifecycle() throws Exception {
         AtomicReference<JsonObject> storedEvent = new AtomicReference<>();
         List<String> writes = new ArrayList<>();
-        startServer(exchange -> {
+        respondWith(exchange -> {
             String method = exchange.getRequestMethod();
             String path = exchange.getRequestURI().getPath();
             if (!"GET".equals(method)) writes.add(method + " " + path);
@@ -251,9 +329,6 @@ class SupabaseIntegrationTest {
             }
         });
 
-        SupabaseRestClient client = newClient();
-        client.setAccessToken("test-access-token");
-        DataStore.configure(client);
         EventPanelController controller = new EventPanelController(new EventService());
 
         nonprofit.model.Event event = controller.create("Food drive", "2026-11-08",
@@ -273,14 +348,86 @@ class SupabaseIntegrationTest {
         assertEquals(List.of("PATCH /rest/v1/events"), writes);
     }
 
-    private SupabaseRestClient newClient() {
-        return new SupabaseRestClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-api-key");
+    @Test
+    void adminDashboardOrdersDonationsBeforeApplyingTheLimit() {
+        respondWith(exchange -> {
+            if (exchange.getRequestURI().getPath().endsWith("/donors")) {
+                respond(exchange, 200, "[{\"id\":1,\"data\":{\"name\":\"Sam\"}}]");
+            } else {
+                respond(exchange, 200, "["
+                        + "{\"id\":7,\"donor_id\":1,\"data\":{\"date\":\"2026-01-02\"}},"
+                        + "{\"id\":6,\"donor_id\":1,\"data\":{\"date\":\"2026-01-02\"}},"
+                        + "{\"id\":8,\"donor_id\":1,\"data\":{\"date\":\"2025-12-31\"}}]");
+            }
+        });
+        DashboardFacade dashboard = new DashboardFacade(new DonationService(), null, null, null);
+        List<Donation> recent = dashboard.getRecentDonations(2);
+        assertEquals(2, recent.size());
+        assertEquals(7, recent.get(0).getId());
+        assertEquals(6, recent.get(1).getId());
     }
 
-    private void startServer(com.sun.net.httpserver.HttpHandler handler) throws IOException {
-        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/", handler);
-        server.start();
+    @Test
+    void onlyAdminsCanDeleteEventsAndDonations() {
+        List<String> requests = new ArrayList<>();
+        respondWith(exchange -> {
+            requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+            respond(exchange, 200, "[{}]");
+        });
+        assertThrows(SecurityException.class, () -> new EventService().delete(31));
+        assertThrows(SecurityException.class, () -> new DonationService().deleteDonation(7));
+        assertTrue(requests.isEmpty());
+        assertTrue(new EventService(true).delete(31));
+        assertTrue(new DonationService(new StripePaymentAdapter(), true).deleteDonation(7));
+        assertEquals(List.of("DELETE /rest/v1/events?id=eq.31", "DELETE /rest/v1/donations?id=eq.7"), requests);
+    }
+
+    @Test
+    void undoTargetsTheLatestRowAndKeepsTicketedRegistrations() {
+        List<String> deletes = new ArrayList<>();
+        AtomicReference<String> tickets = new AtomicReference<>("[]");
+        respondWith(exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            if ("DELETE".equals(exchange.getRequestMethod())) {
+                deletes.add(exchange.getRequestURI().toString());
+                respond(exchange, 200, "[{}]");
+            } else if ("POST".equals(exchange.getRequestMethod())) {
+                JsonObject row = JsonParser.parseString(readBody(exchange)).getAsJsonObject();
+                row.addProperty("id", 70 + deletes.size());
+                respond(exchange, 201, "[" + row + "]");
+            } else if (path.endsWith("/events")) {
+                respond(exchange, 200, "[{\"id\":31,\"data\":{\"status\":\"OPEN\"}}]");
+            } else if (path.endsWith("/volunteers")) {
+                respond(exchange, 200, "[{\"id\":8,\"data\":{\"name\":\"Sam\"}}]");
+            } else {
+                respond(exchange, 200, path.endsWith("/tickets") ? tickets.get() : "[]");
+            }
+        });
+
+        EventPanelController events = new EventPanelController(new EventService());
+        assertTrue(events.assignVolunteer(31, 8));
+        assertTrue(events.undoLast());
+        assertTrue(events.redoLast());
+        assertTrue(events.undoLast());
+        Registration registration = events.register(31, 8);
+        assertEquals(72, registration.getId());
+        registration.setId(99); // Editing the returned model must not redirect an undo.
+        assertTrue(events.undoLast());
+        assertTrue(events.redoLast());
+        String action = events.getLastAction();
+        for (boolean checkedIn : List.of(false, true)) {
+            tickets.set("[{\"id\":1,\"data\":{\"eventId\":31,\"volunteerId\":8,\"checkedIn\":" + checkedIn + "}}]");
+            assertThrows(IllegalStateException.class, events::undoLast);
+            assertEquals(action, events.getLastAction());
+        }
+        tickets.set("[]");
+        assertTrue(events.undoLast());
+        assertEquals(List.of("/rest/v1/event_volunteers?id=eq.70", "/rest/v1/event_volunteers?id=eq.71",
+                "/rest/v1/registrations?id=eq.72", "/rest/v1/registrations?id=eq.73"), deletes);
+    }
+
+    private SupabaseRestClient newClient() {
+        return new SupabaseRestClient("http://127.0.0.1:" + server.getAddress().getPort(), "test-api-key");
     }
 
     private String readBody(HttpExchange exchange) throws IOException {

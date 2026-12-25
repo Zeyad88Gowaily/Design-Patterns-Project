@@ -1,33 +1,38 @@
 package nonprofit.command;
 
-import java.util.Stack;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
-// Stores executed commands in a stack so the last one can be undone.
+// Move commands only after their database operation succeeds.
 public class CommandHistory {
-    private final Stack<Command> history = new Stack<>();
+    private final Deque<Command> history = new ArrayDeque<>();
+    private final Deque<Command> redo = new ArrayDeque<>();
 
     public boolean run(Command command) {
-        if (command != null && command.execute()) {
-            history.push(command);
-            return true;
-        }
-        return false;
+        if (command == null || !command.execute()) return false;
+        history.push(command);
+        redo.clear();
+        return true;
     }
 
-    // Pop and undo the most recently executed command.
     public boolean undoLast() {
-        if (history.isEmpty()) {
-            return false;
-        }
-        Command last = history.pop();
-        return last.undo();
+        if (history.isEmpty() || !history.peek().undo()) return false;
+        redo.push(history.pop());
+        return true;
+    }
+
+    public boolean redoLast() {
+        if (redo.isEmpty() || !redo.peek().execute()) return false;
+        history.push(redo.pop());
+        return true;
     }
 
     public String getLastDescription() {
-        if (history.isEmpty()) {
-            return "";
-        }
-        return history.peek().getDescription();
+        return history.isEmpty() ? "" : history.peek().getDescription();
+    }
+
+    public String getRedoDescription() {
+        return redo.isEmpty() ? "" : redo.peek().getDescription();
     }
 
     public boolean isEmpty() {

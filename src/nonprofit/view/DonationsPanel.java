@@ -1,7 +1,7 @@
 package nonprofit.view;
 
 import java.awt.BorderLayout;
-import java.util.ArrayList;
+import java.time.Year;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -32,8 +32,14 @@ class DonationsPanel extends TabPanel {
     private final JTable donorTable = Ui.table(donorModel);
     private final JTable donationTable = Ui.table(donationModel);
 
-    DonationsPanel(DonationPanelController controller) {
+    DonationsPanel(DonationPanelController controller, boolean admin) {
         this.controller = controller;
+
+        JPanel donationActions = buttonRow(
+                primaryButton("Make Donation", this::makeDonation),
+                button("Receipt", this::showReceipt));
+        if (admin) donationActions.add(button("Delete Donation", this::deleteDonation));
+        donationActions.add(button("Refresh", this::refreshDonations));
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
                 section("Donors", donorTable, buttonRow(
@@ -42,11 +48,7 @@ class DonationsPanel extends TabPanel {
                         button("Delete Donor", this::deleteDonor),
                         button("Tax Doc", this::showTaxDocument),
                         button("Refresh", this::refreshDonors))),
-                section("Donations", donationTable, buttonRow(
-                        primaryButton("Make Donation", this::makeDonation),
-                        button("Receipt", this::showReceipt),
-                        button("Delete Donation", this::deleteDonation),
-                        button("Refresh", this::refreshDonations))));
+                section("Donations", donationTable, donationActions));
         split.setResizeWeight(0.4);
         add(split, BorderLayout.CENTER);
 
@@ -180,19 +182,20 @@ class DonationsPanel extends TabPanel {
             showError("Donor not found.");
             return;
         }
-        List<Donation> donorDonations = new ArrayList<Donation>();
-        for (Donation donation : controller.getDonations()) {
-            if (donation.getDonor() != null && donation.getDonor().getId() == id) {
-                donorDonations.add(donation);
-            }
+        String input = JOptionPane.showInputDialog(this, "Calendar year:", Year.now().toString());
+        if (input == null) return;
+        if (!input.trim().matches("[1-9][0-9]{3}")) {
+            showError("Enter a four-digit year.");
+            return;
         }
-        showInfo(new TaxDocument(donor, donorDonations).generate());
+        int year = Integer.parseInt(input.trim());
+        showInfo(new TaxDocument(donor, controller.getDonations(), year).generate());
     }
 
     private void deleteDonation() {
         int id = selectedId(donationTable, "a donation");
         if (id >= 0 && confirmDelete("donation #" + id)) {
-            controller.deleteDonation(id);
+            if (!controller.deleteDonation(id)) showError("Donation was not deleted. Check access or refresh.");
             refreshDonations();
         }
     }

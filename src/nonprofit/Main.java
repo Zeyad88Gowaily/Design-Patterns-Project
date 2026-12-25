@@ -68,11 +68,12 @@ public class Main {
         client.setSession(session.getAccessToken(), session.getRefreshToken());
         DataStore.configure(client);
 
-        DonationService donationService = new DonationService(choosePaymentProcessor());
+        boolean admin = session.isAdmin();
+        DonationService donationService = new DonationService(choosePaymentProcessor(), admin);
         VolunteerService volunteerService = new VolunteerService();
-        EventService eventService = new EventService();
+        EventService eventService = new EventService(admin);
         BeneficiaryService beneficiaryService = new BeneficiaryService();
-        LookupOperations lookupService = new AdminLookupProxy(new LookupService(), session.isAdmin());
+        LookupOperations lookupService = new AdminLookupProxy(new LookupService(), admin);
         donationService.attach(new DonationReceiptObserver());
         eventService.attach(new EventUpdateObserver());
 
@@ -82,7 +83,7 @@ public class Main {
                 beneficiaryService);
 
         try {
-            ControlPanelView gui = new ControlPanelView(
+            ControlPanelView gui = new ControlPanelView(authService,
                     new DashboardPanelController(dashboardFacade),
                     new DonationPanelController(donationService),
                     new VolunteerPanelController(volunteerService),

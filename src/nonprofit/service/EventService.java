@@ -12,12 +12,23 @@ import nonprofit.model.Volunteer;
 import nonprofit.observer.Observer;
 import nonprofit.observer.Subject;
 import nonprofit.repository.DataStore;
+import nonprofit.repository.SupabaseException;
 
 // Service for events, state checks, assignments, registrations, and tickets.
 public class EventService implements Subject {
     private DataStore db = DataStore.getInstance();
     private final List<Observer> observers = new ArrayList<Observer>();
     private static final int TICKET_START = 1000;
+
+    private final boolean admin;
+
+    public EventService() {
+        this(false);
+    }
+
+    public EventService(boolean admin) {
+        this.admin = admin;
+    }
 
     @Override
     public void attach(Observer observer) { observers.add(observer); }
@@ -80,19 +91,30 @@ public class EventService implements Subject {
         return true;
     }
 
-    public boolean delete(int id) { return db.events().remove(id); }
+    public boolean delete(int id) {
+        if (!admin) throw new SecurityException("Only admins can delete events.");
+        return db.events().remove(id);
+    }
 
     public boolean assignVolunteer(int eventId, int volunteerId) {
-        Event event = db.events().getById(eventId);
+        return createAssignment(eventId, volunteerId) > 0;
+    }
+
+    public int createAssignment(int eventId, int volunteerId) {
+        Event event = getById(eventId);
         Volunteer volunteer = db.volunteers().getById(volunteerId);
-        if (event == null || volunteer == null) return false;
+        if (event == null || volunteer == null) return 0;
         for (Volunteer assigned : event.getVolunteers()) {
-            if (assigned.getId() == volunteerId) return false;
+            if (assigned.getId() == volunteerId) return 0;
         }
+        int assignmentId = db.events().addAssignment(eventId, volunteerId);
         event.getVolunteers().add(volunteer);
-        if (!db.events().save(event)) return false;
         notifyObservers("EVENT_UPDATED", event);
-        return true;
+        return assignmentId;
+    }
+
+    public boolean undoAssignment(int assignmentId) {
+        return assignmentId > 0 && db.events().removeAssignment(assignmentId);
     }
 
     public List<Volunteer> suggestVolunteers(int eventId) {
@@ -134,6 +156,25 @@ public class EventService implements Subject {
 
         Registration newRegistration = new Registration(volunteerId, eventId, LocalDate.now().toString());
         return db.registrations().add(newRegistration);
+    }
+
+    public boolean undoRegistration(int registrationId, int eventId, int volunteerId) {
+        if (registrationId <= 0) return false;
+        String message = "Cannot undo registration because a ticket has been issued.";
+        for (Ticket ticket : getTickets(eventId)) {
+            if (ticket.getVolunteerId() == volunteerId) {
+                throw new IllegalStateException(message);
+            }
+        }
+        try {
+            return db.registrations().remove(registrationId);
+        } catch (SupabaseException ex) {
+            // A ticket may have been issued after the check above.
+            if (ex.getMessage().contains("tickets_registration_fk")) {
+                throw new IllegalStateException(message, ex);
+            }
+            throw ex;
+        }
     }
 
     public List<Registration> getRegistrations(int eventId) {

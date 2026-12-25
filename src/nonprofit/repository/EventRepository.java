@@ -26,6 +26,20 @@ public class EventRepository extends SupabaseRepository<Event> {
         return saved;
     }
 
+    // Keep the generated row ID so undo cannot delete a replacement assignment.
+    public int addAssignment(int eventId, int volunteerId) {
+        JsonObject row = new JsonObject();
+        row.addProperty("event_id", eventId);
+        row.addProperty("volunteer_id", volunteerId);
+        JsonArray inserted = getClient().insert("event_volunteers", row);
+        if (inserted.size() != 1) throw new SupabaseException("Assignment was not saved.");
+        return inserted.get(0).getAsJsonObject().get("id").getAsInt();
+    }
+
+    public boolean removeAssignment(int id) {
+        return getClient().delete("event_volunteers", "id=eq." + id).size() == 1;
+    }
+
     public boolean saveDetails(Event event) {
         return super.save(event);
     }

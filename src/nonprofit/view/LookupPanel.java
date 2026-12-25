@@ -21,7 +21,7 @@ class LookupPanel extends TabPanel {
     private final DefaultTableModel model = newModel("ID", "Name", "Category");
     private final JTable table = Ui.table(model);
 
-    LookupPanel(LookupPanelController controller) {
+    LookupPanel(LookupPanelController controller, boolean admin) {
         this.controller = controller;
 
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -30,11 +30,13 @@ class LookupPanel extends TabPanel {
         top.add(category);
         add(top, BorderLayout.NORTH);
         add(Ui.searchable(table), BorderLayout.CENTER);
-        add(buttonRow(
-                primaryButton("Add", this::addEntry),
-                button("Edit", this::editEntry),
-                button("Delete", this::deleteEntry),
-                button("Refresh", this::refresh)), BorderLayout.SOUTH);
+        JPanel actions = buttonRow(button("Refresh", this::refresh));
+        if (admin) {
+            actions.add(primaryButton("Add", this::addEntry));
+            actions.add(button("Edit", this::editEntry));
+            actions.add(button("Delete", this::deleteEntry));
+        }
+        add(actions, BorderLayout.SOUTH);
         refresh();
     }
 

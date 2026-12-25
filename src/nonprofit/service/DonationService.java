@@ -15,12 +15,18 @@ public class DonationService implements Subject {
     private DataStore db = DataStore.getInstance();
     private final List<Observer> observers = new ArrayList<Observer>();
     private PaymentProcessor processor;
+    private final boolean admin;
 
     public DonationService() {
         this(new StripePaymentAdapter());
     }
 
     public DonationService(PaymentProcessor processor) {
+        this(processor, false);
+    }
+
+    public DonationService(PaymentProcessor processor, boolean admin) {
+        this.admin = admin;
         if (processor == null) {
             throw new IllegalArgumentException("A payment processor is required.");
         }
@@ -132,7 +138,10 @@ public class DonationService implements Subject {
 
     public Donation getDonationById(int id) { return db.donations().getById(id); }
 
-    public boolean deleteDonation(int id) { return db.donations().remove(id); }
+    public boolean deleteDonation(int id) {
+        if (!admin) throw new SecurityException("Only admins can delete donations.");
+        return db.donations().remove(id);
+    }
 
     // Wrap the donation with selected add-ons and save the final amount.
     public DonationInfo applyDecorators(Donation donation, boolean giftAid,
